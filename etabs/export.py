@@ -71,6 +71,9 @@ class WallPanel:
     story: int = 0
     wall_id: str = ""      # parent wall from Stage 2
     rect_id: str = ""      # parent rect from Stage 2
+    # "shear" (lateral + gravity), "gravity" (facade wall that carries the floor but no lateral load,
+    # see ETABSExporter._find_facade_runs) or "partition" (wall_mode="all", non-structural)
+    role: str = ""
 
     def to_dict(self):
         return {
@@ -78,6 +81,7 @@ class WallPanel:
             "nodes": self.nodes, "section": self.section,
             "thickness_m": self.thickness_m,
             "is_shear_wall": self.is_shear_wall,
+            "role": self.role or ("shear" if self.is_shear_wall else "partition"),
             "story": self.story,
         }
 
@@ -91,13 +95,27 @@ class FrameMember:
     section: str = ""
     member_type: str = "beam"  # beam, column, brace
     story: int = 0
+    # Columns only: the rule that placed the column (see ETABSExporter._add_column) and,
+    # after tributary sizing, the floor area it carries on its storey (m2; -1 = not computed).
+    source: str = ""
+    trib_area_m2: float = -1.0
+    # Beams only: distributed gravity loads, e.g. facade infill (pattern "FACADE"):
+    # {"pattern", "d1", "d2" (relative distances from start_node), "w_kn_m"}
+    loads: list = field(default_factory=list)
 
     def to_dict(self):
-        return {
+        d = {
             "id": self.id, "type": self.member_type,
             "start_node": self.start_node, "end_node": self.end_node,
             "section": self.section, "story": self.story,
         }
+        if self.member_type == "column":
+            d["source"] = self.source
+            if self.trib_area_m2 >= 0:
+                d["trib_area_m2"] = round(self.trib_area_m2, 3)
+        if self.loads:
+            d["loads"] = [dict(l) for l in self.loads]
+        return d
 
 
 @dataclass
@@ -129,10 +147,26 @@ class WallSection:
     material: str = "CONC"
     thickness_m: float = 0.20
     is_shear_wall: bool = True
+    role: str = ""
+    # ETABS shell property modifiers (f11, f22, f12, m11, m22, m12, v13, v23, mass, weight); None = all 1.
+    # Local axis 1 is horizontal along the wall, axis 2 vertical.
+    modifiers: Optional[list] = None
 
     def to_dict(self):
-        return {"name": self.name, "material": self.material,
-                "thickness_m": self.thickness_m}
+        d = {"name": self.name, "material": self.material,
+             "thickness_m": self.thickness_m,
+             "role": self.role or ("shear" if self.is_shear_wall else "partition")}
+        if self.modifiers:
+            d["modifiers"] = dict(zip(("f11", "f22", "f12", "m11", "m22", "m12", "v13", "v23", "mass", "weight"),
+                                      self.modifiers))
+        return d
+
+
+# Gravity-only facade wall: full vertical membrane stiffness (f22) and weight/mass, 0.1% of the horizontal
+# membrane, in-plane shear and bending stiffness, so the panel carries the floor without joining the
+# lateral system (at 1% the panels of small MSD plans with few short shear walls still drew up to 13% of
+# the base shear in the OpenSees check).
+GRAVITY_WALL_MODIFIERS = [0.001, 1.0, 0.001, 0.001, 0.001, 0.001, 1.0, 1.0, 1.0, 1.0]
 
 
 @dataclass
@@ -231,8 +265,84 @@ class ETABSExporter:
         principal_frame: bool = True,
         axis_tol_deg: float = 5.0,
         snap_tol_m: float = 0.30,
+        column_grid: str = "coarse",
+        column_source: str = "hybrid",
+        pier_columns: str = "ec8",
+        column_sizing: str = "tributary",
+        column_load_kpa: float = 12.0,
+        gnn_snap_m: float = 1.0,
+        slab_outline: str = "footprint",
+        footprint_close_m: float = 3.0,
+        facade_walls: str = "infill",
+        facade_tol_m: float = 0.40,
+        facade_min_len_m: float = 1.0,
+        gravity_wall_min_t_m: float = 0.15,
+        facade_material: str = "masonry",
+        masonry_e_mpa: float = 3000.0,
+        masonry_unit_weight_kn_m3: float = 12.0,
     ):
         self.data = enriched_json
+        # Facade walls (revision 2026-11, R1 M9b/d).  In wall_mode="structural" the walls not selected as
+        # shear walls are dropped, including the facade, so the ring beam needs a post every max_span.
+        #   "gravity" : non-shear walls that lie on the slab outline (within facade_tol_m, parallel to it,
+        #               >= facade_min_len_m after removing shear-wall stretches) are kept as gravity-only
+        #               wall panels (role "gravity", section GW<t>, ETABS modifiers GRAVITY_WALL_MODIFIERS),
+        #               placed exactly under the ring beam.  They support the ring beam, the slab and the
+        #               grid (no grid or span column on them) but are excluded from the lateral checks.
+        #               Thickness: the measured wall thickness, at least gravity_wall_min_t_m.
+        #   "infill"  : (default; authors' decision 2026-11-29) the same facade walls are non-structural masonry
+        #               infill, as in conventional RC-frame practice.  They are not model elements and do
+        #               not support anything; each storey's facade weight is a line load (pattern FACADE)
+        #               on the ring beam of the floor it stands on, w = masonry_unit_weight x t x
+        #               (storey height - beam depth), only where wall exists (openings carry no load).
+        #               The ground-storey facade stands on the foundation.  The column layout is the same
+        #               as with "drop"; tributary column sizing includes the facade load.
+        #   "drop"    : WS-B behaviour, no facade walls and no facade load.
+        self.facade_walls = facade_walls
+        self.facade_tol = facade_tol_m
+        self.facade_min_len = facade_min_len_m
+        self.gravity_wall_min_t = gravity_wall_min_t_m
+        # Facade material (authors' decision 2026-11-28: masonry infill).  "masonry": the gravity panels use
+        # material MASONRY (E = masonry_e_mpa, unit weight masonry_unit_weight_kn_m3; EN 1996-1-1 3.7.2
+        # E = 1000 fk with fk about 3 MPa for clay-block infill) and are not counted as RC concrete.
+        # "rc": concrete gravity walls (material CONC).
+        self.facade_material = facade_material
+        self.masonry_e = masonry_e_mpa
+        self.masonry_gamma = masonry_unit_weight_kn_m3
+        self._facade_runs = []
+        # Slab outline (revision 2026-11, R1 M9a).
+        #   "footprint" : the building outline traced from all walls (see _footprint_polygons): gaps
+        #                 narrower than 2 x footprint_close_m (= the 6 m maximum slab span) are bridged;
+        #                 wider re-entrant corners, notches and gaps between blocks are not slab.  The ring
+        #                 beam follows the outline, and no grid column, span point or interior beam is placed
+        #                 outside it.  Courtyards enclosed on all sides remain slab.
+        #   "hull"      : convex hull of all wall end points (published).
+        self.slab_outline = slab_outline
+        self.footprint_close_m = footprint_close_m
+        self._slab_polys = []
+        # Column system (revision 2026-11).  The published configuration is
+        #   column_grid="dense", pier_columns="legacy", column_sizing="legacy"   (--published-columns)
+        # column_grid   : "coarse" | "dense"   axis preset of structural_grid.GRID_PRESETS
+        # column_source : "hybrid" -> GNN predictions choose among the unsupported grid intersections and the
+        #                             span rule fills gaps > max_span (coarse); GNN points replace the grid
+        #                             points (dense, as published)
+        #                 "rules"  -> rule engine only; GNN column predictions are ignored
+        # pier_columns  : "ec8"    -> a pier with l_w / b_w <= 4 is a column (EN 1998-1 5.1.2 defines a wall
+        #                             as l_w / b_w > 4); every longer pier stays a wall panel; no extra
+        #                             columns at pier ends or at the joints of split piers
+        #                 "legacy" -> piers shorter than col_max_len become columns and boundary columns are
+        #                             placed at pier ends and split joints
+        # column_sizing : "tributary" -> after the connectivity step every column, posts included, is sized
+        #                                from the floor area it carries (nearest-support partition of each
+        #                                storey slab, walls sampled as supports) summed over the storeys
+        #                                above; one section per column line
+        #                 "legacy"    -> grid/GNN columns sized from local axis spacing, all others col_size_m
+        self.column_grid = column_grid
+        self.column_source = column_source
+        self.pier_columns = pier_columns
+        self.column_sizing = column_sizing
+        self.column_load_kpa = column_load_kpa
+        self.gnn_snap_m = gnn_snap_m
         # Orientation: the pier, grid, beam and column rules work along two orthogonal plan axes.  With
         # principal_frame the plan is rotated into its dominant wall direction before the model is built
         # and the nodes are rotated back afterwards, so a rotated building is treated like an
@@ -378,6 +488,38 @@ class ETABSExporter:
             footprint_xy.append(rect["p1"])
             footprint_xy.append(rect["p2"])
         self._footprint_corners = self._hull_xy(footprint_xy)
+        self._slab_polys = [list(self._footprint_corners)]
+        self._footprint_ok = False
+        if self.slab_outline == "footprint" and rects_2d:
+            # Every shear wall must sit under a slab (it is part of the lateral system and carries floor load),
+            # so >= 95% of the selected shear-wall length must lie inside the outline or within 1 m of it
+            # (a wall end projecting less than that is still tied in).  If the vectorized facade has
+            # a gap wider than one slab span, the exterior reaches into the plan and walls fall outside; the
+            # gap bridge is then widened and, failing that, the convex hull is kept.  Partition stubs that
+            # poke past the facade are dropped from the structural model and are not required to be covered.
+            hull_a = abs(self._poly_area(self._footprint_corners))
+            sw_rects = [r for r in rects_2d if r["is_sw"]] or rects_2d
+            base = self.footprint_close_m
+            for close in (base, 1.5 * base, 2.0 * base):
+                self.footprint_close_m = close
+                polys = self._footprint_polygons(rects_2d)
+                fp_a = sum(abs(self._poly_area(p)) for p in polys)
+                # wall ends projecting < 1 m past the outline are tied in through the diaphragm joints
+                cover = self._wall_coverage(sw_rects, polys, tol=1.0) if polys else 0.0
+                if polys and fp_a >= 0.25 * hull_a and cover >= 0.95:
+                    self._slab_polys = polys
+                    self._footprint_ok = True
+                    logger.info("  slab outline: footprint (bridge %.1f m), %d polygon(s), %.1f m2 "
+                                "(convex hull %.1f m2), wall coverage %.2f",
+                                2 * close, len(polys), fp_a, hull_a, cover)
+                    break
+            else:
+                logger.warning("  slab outline: footprint does not cover the walls; using the convex hull")
+            self.footprint_close_m = base
+            self.footprint_info = dict(ok=self._footprint_ok, area_m2=round(fp_a, 2), hull_area_m2=round(hull_a, 2),
+                                       sw_coverage=round(cover, 3),
+                                       wall_coverage=round(self._wall_coverage(rects_2d, polys), 3) if polys else 0.0,
+                                       bridge_m=2 * close if self._footprint_ok else None)
 
         if self.wall_mode == "structural":
             n_struct = sum(1 for r in rects_2d if r["is_sw"])
@@ -394,6 +536,19 @@ class ETABSExporter:
             n_col_piers = sum(1 for pr in piers if pr["length"] < self.col_max_len)
             logger.info("  piers: %d total, %d wall piers, %d short->columns",
                         len(piers), len(piers) - n_col_piers, n_col_piers)
+
+        # Facade walls kept as gravity-only panels under the ring beam; their ends become ring vertices
+        # so the ring beam and the panel share joints.
+        if self.facade_walls in ("gravity", "infill") and self.wall_mode == "structural" and rects_2d:
+            self._facade_runs = self._find_facade_runs(rects_2d, piers or [])
+            if self.facade_walls == "gravity":
+                self._insert_ring_points([(r["p1"], r["p2"]) for r in self._facade_runs])
+            outline = sum(self._ring_length(p) for p in self._slab_polys)
+            fl = sum(r["length"] for r in self._facade_runs)
+            self.facade_info = dict(n_runs=len(self._facade_runs), length_m=round(fl, 2),
+                                    outline_m=round(outline, 2), share=round(fl / outline, 3) if outline else 0.0)
+            logger.info("  facade: %d %s wall run(s), %.1f m of %.1f m outline",
+                        len(self._facade_runs), self.facade_walls, fl, outline)
 
         # Structural grid: axes, column points (rule- or GNN-provided) and
         # interior beam spans.  Computed once in plan, reused per story.
@@ -420,6 +575,9 @@ class ETABSExporter:
                     if self.wall_mode == "structural" and not rect["is_sw"]:
                         continue
                     self._extrude_rect(rect, story, z_bot, z_top)
+            for fr in (self._facade_runs if self.facade_walls == "gravity" else []):
+                self._add_wall_panel(fr["p1"][0], fr["p1"][1], fr["p2"][0], fr["p2"][1], z_bot, z_top,
+                                     fr["thickness"], False, story, fr["wall_id"], fr["rect_id"], role="gravity")
 
             # Columns for the lateral/gravity frame.
             if self.add_columns:
@@ -433,12 +591,13 @@ class ETABSExporter:
             # from generated panels), so the slab covers the whole plan and the
             # perimeter beam spans between piers even in structural mode.
             if self.add_beams or self.add_slabs:
-                hull_ids = [self._get_or_create_node(x, y, z_top).id
-                            for (x, y) in self._footprint_corners]
+                rings = [[self._get_or_create_node(x, y, z_top).id for (x, y) in poly]
+                         for poly in self._slab_polys]
                 if self.add_beams:
-                    self._build_story_beams(story, hull_ids)
+                    self._build_story_beams(story, rings)
                 if self.add_slabs:
-                    self._build_story_slab(story, hull_ids)
+                    for ring in rings:
+                        self._build_story_slab(story, ring)
 
         # Generate wall sections
         self._build_sections()
@@ -451,6 +610,11 @@ class ETABSExporter:
                 self._connect_joints()
             else:
                 self._ensure_beam_supports()
+        if self.facade_walls == "infill" and self._facade_runs:
+            self._assign_facade_loads()
+        if self.add_columns:
+            if self.column_sizing == "tributary":
+                self._size_columns_by_tributary()
 
         if self._frame is not None:
             self._leave_principal_frame()
@@ -546,12 +710,137 @@ class ETABSExporter:
                            if bj != bi):
                         continue
                     self._add_column(float(pt[0]), float(pt[1]),
-                                     z_bot, z_top, story)
+                                     z_bot, z_top, story, source="post_beam_end")
                     cols_xy.append(np.array(pt))
                     n_posts += 1
         if n_posts:
             logger.info("  added %d gravity post(s) under unsupported "
                         "beam ends", n_posts)
+
+    def _assign_facade_loads(self, tol: float = 0.05):
+        """Facade infill as line loads on the ring beams (facade_walls="infill").
+
+        A beam carries a facade run where the two are collinear (within `tol`) and overlap. The facade of storey
+        k + 1 stands on the beams at the top of storey k (k = 0 .. n_stories - 2); the ground storey stands on the
+        foundation. w = masonry unit weight x run thickness x (floor height - beam depth), on the overlap only.
+        """
+        nd = {k: np.array([n.x, n.y], float) for k, n in self.nodes.items()}
+        gamma = self.masonry_gamma
+        total, n_beams = 0.0, 0
+        for fm in self.frame_members:
+            if fm.member_type != "beam" or fm.story > self.n_stories - 2:
+                continue
+            p, q = nd.get(fm.start_node), nd.get(fm.end_node)
+            if p is None or q is None:
+                continue
+            Lb = float(np.linalg.norm(q - p))
+            if Lb < 1e-3:
+                continue
+            depth = self.beam_sections[fm.section].depth_m if fm.section in self.beam_sections else 0.5
+            for r in self._facade_runs:
+                a, b = np.asarray(r["p1"], float), np.asarray(r["p2"], float)
+                u = b - a
+                Lr = float(np.linalg.norm(u))
+                if Lr < 1e-6:
+                    continue
+                u = u / Lr
+                nrm = np.array([-u[1], u[0]])
+                if abs(float(np.dot(p - a, nrm))) > tol or abs(float(np.dot(q - a, nrm))) > tol:
+                    continue
+                tp, tq = float(np.dot(p - a, u)), float(np.dot(q - a, u))
+                lo, hi = max(min(tp, tq), 0.0), min(max(tp, tq), Lr)
+                if hi - lo < tol:
+                    continue
+                # overlap in the beam's own relative coordinate (0 at start_node)
+                d1, d2 = sorted(((lo - tp) / (tq - tp), (hi - tp) / (tq - tp)))
+                w = gamma * r["thickness"] * max(self.floor_h - depth, 0.0)
+                fm.loads.append(dict(pattern="FACADE", d1=round(d1, 4), d2=round(d2, 4), w_kn_m=round(w, 3)))
+                total += w * Lb * (d2 - d1)
+            n_beams += bool(fm.loads)
+        self.facade_info.update(load_kN=round(total, 1), n_loaded_beams=n_beams)
+        logger.info("  facade infill: %.0f kN on %d beam(s)", total, n_beams)
+
+    def _facade_end_forces(self):
+        """Facade line loads lumped to beam end joints (kN): {node_id: force}."""
+        f = {}
+        nd = {k: np.array([n.x, n.y], float) for k, n in self.nodes.items()}
+        for fm in self.frame_members:
+            if not fm.loads or fm.start_node not in nd or fm.end_node not in nd:
+                continue
+            Lb = float(np.linalg.norm(nd[fm.end_node] - nd[fm.start_node]))
+            for l in fm.loads:
+                F = l["w_kn_m"] * Lb * (l["d2"] - l["d1"])
+                dc = 0.5 * (l["d1"] + l["d2"])
+                f[fm.start_node] = f.get(fm.start_node, 0.0) + F * (1 - dc)
+                f[fm.end_node] = f.get(fm.end_node, 0.0) + F * dc
+        return f
+
+    def _size_columns_by_tributary(self, cell: float = 0.25):
+        """Size every column from the floor area it actually carries in the exported model.
+
+        On each storey the slab polygon is sampled on a `cell` grid and every sample is assigned to its
+        nearest vertical support: a column, or a point on the bottom edge of a wall panel of that storey
+        (walls sampled every `cell`).  A column's tributary area on that storey is the area of its samples.
+        The axial demand of a column line is N = w * (sum of its tributary areas over the storeys it
+        spans), w = column_load_kpa; the square section follows b = sqrt(N / (0.35 fc)), at least 0.25 m,
+        rounded up to 50 mm, and is used for the whole line.  Posts added by the connectivity step are
+        sized the same way as grid and GNN columns, so no column keeps a default section.
+        """
+        from matplotlib.path import Path
+        from scipy.spatial import cKDTree
+        nd = {k: np.array([n.x, n.y, n.z], float) for k, n in self.nodes.items()}
+        cols = [fm for fm in self.frame_members if fm.member_type == "column"]
+        if not cols:
+            return
+        carried = {}
+        for story in range(self.n_stories):
+            # every slab of the storey (a footprint may consist of several blocks)
+            polys = [np.array([nd[n][:2] for n in s.nodes if n in nd]) for s in self.slabs
+                     if s.story == story and len(s.nodes) >= 3]
+            sc = [fm for fm in cols if fm.story == story and fm.start_node in nd]
+            if not polys or not sc:
+                continue
+            Gs = []
+            for poly in polys:
+                lo, hi = poly.min(axis=0), poly.max(axis=0)
+                gx = np.arange(lo[0] + cell / 2, hi[0], cell)
+                gy = np.arange(lo[1] + cell / 2, hi[1], cell)
+                if len(gx) and len(gy):
+                    G = np.stack(np.meshgrid(gx, gy), axis=-1).reshape(-1, 2)
+                    Gs.append(G[Path(poly).contains_points(G)])
+            G = np.vstack(Gs) if Gs else np.zeros((0, 2))
+            if not len(G):
+                continue
+            sup = [nd[fm.start_node][:2] for fm in sc]
+            for wp in self.wall_panels:
+                if wp.story != story or len(wp.nodes) < 2 or wp.nodes[0] not in nd or wp.nodes[1] not in nd:
+                    continue
+                a, b = nd[wp.nodes[0]][:2], nd[wp.nodes[1]][:2]
+                k = max(2, int(math.ceil(float(np.linalg.norm(b - a)) / cell)) + 1)
+                sup.extend(a + t * (b - a) for t in np.linspace(0.0, 1.0, k))
+            _, idx = cKDTree(np.asarray(sup)).query(G)
+            counts = np.bincount(idx, minlength=len(sup))[:len(sc)]
+            for fm, c in zip(sc, counts):
+                fm.trib_area_m2 = float(c) * cell * cell
+                carried[id(fm)] = fm.trib_area_m2
+        lines = {}
+        for fm in cols:
+            p = nd.get(fm.start_node)
+            if p is not None:
+                lines.setdefault((round(p[0], 3), round(p[1], 3)), []).append(fm)
+        # facade infill reaching a column top through the ring beam (beam-end share; walls take their own)
+        fac = self._facade_end_forces() if self.facade_walls == "infill" else {}
+        for fms in lines.values():
+            n_ed = self.column_load_kpa * 1e3 * sum(carried.get(id(f), 0.0) for f in fms)   # N
+            n_ed += 1e3 * sum(fac.get(f.end_node, 0.0) for f in fms)
+            b = max(0.25, math.sqrt(n_ed / (0.35 * self.fc * 1e6)))
+            b = round(math.ceil(b / 0.05 - 1e-9) * 0.05, 3)
+            sec = self._column_section_name(b)
+            for f in fms:
+                f.section = sec
+        used = {f.section for f in cols}
+        self.column_sections = {k: v for k, v in self.column_sections.items() if k in used}
+        logger.info("  tributary sizing: %d column lines, sections %s", len(lines), sorted(used))
 
     def _extrude_rect(self, rect, story, z_bot, z_top):
         """
@@ -636,7 +925,7 @@ class ETABSExporter:
         return segments if segments else [(x1, y1, x2, y2, False)]
 
     def _add_wall_panel(self, x1, y1, x2, y2, z_bot, z_top,
-                        thickness, is_sw, story, wall_id, rect_id):
+                        thickness, is_sw, story, wall_id, rect_id, role=""):
         """Create a wall panel from 2 bottom points + extrusion height."""
         # Create 4 corner nodes: BL, BR, TR, TL
         n_bl = self._get_or_create_node(x1, y1, z_bot)
@@ -648,7 +937,8 @@ class ETABSExporter:
         # so sections are clean/physical and de-duplicate (e.g. no "SW206").
         t_mm = max(25, int(round(thickness * 1000 / 25.0)) * 25)
         thickness = t_mm / 1000.0
-        sec_name = f"SW{t_mm}" if is_sw else f"W{t_mm}"
+        gravity = role == "gravity"
+        sec_name = f"GW{t_mm}" if gravity else f"SW{t_mm}" if is_sw else f"W{t_mm}"
 
         panel = WallPanel(
             id=f"WP_{uuid.uuid4().hex[:6]}",
@@ -659,6 +949,7 @@ class ETABSExporter:
             story=story,
             wall_id=wall_id,
             rect_id=rect_id,
+            role=role,
         )
         self.wall_panels.append(panel)
 
@@ -666,9 +957,11 @@ class ETABSExporter:
         if sec_name not in self.wall_sections:
             self.wall_sections[sec_name] = WallSection(
                 name=sec_name,
-                material="CONC",
+                material="MASONRY" if gravity and self.facade_material == "masonry" else "CONC",
                 thickness_m=thickness,
                 is_shear_wall=is_sw,
+                role=role,
+                modifiers=list(GRAVITY_WALL_MODIFIERS) if gravity else None,
             )
 
     def _get_or_create_node(self, x, y, z, tol=0.005):
@@ -722,6 +1015,276 @@ class ETABSExporter:
         # Drop the last point of each chain (it is the first of the other).
         return lower[:-1] + upper[:-1]
 
+    @staticmethod
+    def _poly_area(P):
+        """Signed shoelace area (positive for CCW)."""
+        P = np.asarray(P, float)
+        if len(P) < 3:
+            return 0.0
+        x, y = P[:, 0], P[:, 1]
+        return 0.5 * float(x @ np.roll(y, -1) - y @ np.roll(x, -1))
+
+    @staticmethod
+    def _wall_coverage(rects_2d, polys, *, tol: float = 0.30, step: float = 0.25) -> float:
+        """Share of the total wall length lying inside the outline polygons (or within tol of them)."""
+        from matplotlib.path import Path
+        paths = [Path(np.asarray(p, float)) for p in polys]
+        inside = total = 0.0
+        for r in rects_2d:
+            a, b = np.asarray(r["p1"], float), np.asarray(r["p2"], float)
+            L = float(np.linalg.norm(b - a))
+            if L < 1e-6:
+                continue
+            n = max(2, int(L / step) + 1)
+            S = a + np.linspace(0.0, 1.0, n)[:, None] * (b - a)
+            hit = np.zeros(n, bool)
+            for pth in paths:
+                hit |= pth.contains_points(S, radius=tol) | pth.contains_points(S, radius=-tol)
+            inside += L * hit.mean(); total += L
+        return inside / total if total else 0.0
+
+    @staticmethod
+    def _snap_outline(P, segs, *, tol: float = 0.40, merge: float = 0.30, straight_deg: float = 8.0):
+        """Move outline vertices onto the walls so the ring beam frames into them.
+
+        A vertex within `tol` of a wall end point moves onto it; otherwise, within `tol` of a wall
+        centreline, onto its projection.  Vertices then closer than `merge` to the previous one, and
+        vertices where the outline turns by less than `straight_deg`, are dropped.
+        """
+        ends = np.array([p for a, b, _ in segs for p in (a, b)])
+        out = []
+        for v in np.asarray(P, float):
+            d = np.linalg.norm(ends - v, axis=1); k = int(d.argmin())
+            if d[k] <= tol:
+                v = ends[k].copy()
+            else:
+                best = (tol, None)
+                for a, b, _ in segs:
+                    ab = b - a; L2 = float(ab @ ab)
+                    if L2 < 1e-12:
+                        continue
+                    q = a + np.clip(float((v - a) @ ab) / L2, 0.0, 1.0) * ab
+                    dq = float(np.linalg.norm(v - q))
+                    if dq < best[0]:
+                        best = (dq, q)
+                if best[1] is not None:
+                    v = best[1].copy()
+            if not out or np.linalg.norm(v - out[-1]) > merge:
+                out.append(v)
+        if len(out) > 1 and np.linalg.norm(out[0] - out[-1]) <= merge:
+            out.pop()
+        # collapse edges shorter than min_edge (zigzags left by snapping) into their midpoint
+        min_edge = 1.0
+        while len(out) > 3:
+            L = [np.linalg.norm(out[(i + 1) % len(out)] - out[i]) for i in range(len(out))]
+            i = int(np.argmin(L))
+            if L[i] >= min_edge:
+                break
+            j = (i + 1) % len(out)
+            mid = (out[i] + out[j]) / 2.0
+            out[i] = mid
+            out.pop(j)
+        changed = True
+        while changed and len(out) > 3:
+            changed = False
+            for i in range(len(out)):
+                a, v, b = out[i - 1], out[i], out[(i + 1) % len(out)]
+                u, w = v - a, b - v
+                nu, nw = np.linalg.norm(u), np.linalg.norm(w)
+                if nu < 1e-9 or nw < 1e-9 or \
+                        math.degrees(math.acos(np.clip(float(u @ w) / (nu * nw), -1.0, 1.0))) < straight_deg:
+                    out.pop(i); changed = True
+                    break
+        return np.array(out)
+
+    def _footprint_polygons(self, rects_2d, *, res: float = 0.05, min_area: float = 4.0,
+                            simplify: float = 0.20):
+        """Building outline(s) traced from the walls, as CCW polygons on the wall centrelines.
+
+        Every wall (structural or not) is drawn at its thickness on a `res` raster, in the plan's
+        principal frame.  A morphological closing with a square of side 2 x footprint_close_m (default
+        6 m, the maximum slab span) bridges every gap narrower than one slab span: door and window
+        openings, facade segments the vectorizer missed, and notches a slab would span anyway.  Re-entrant
+        corners, open notches and gaps between blocks wider than that remain outside.  A square rather
+        than a disc keeps rectilinear corners sharp.  The enclosed area (rooms) is then filled, the
+        outline moved inward by half the median wall thickness onto the wall centrelines, jags under 1 m
+        smoothed, and the result simplified (Douglas-Peucker, `simplify` m).  Outlines below `min_area`
+        m2 or 5% of the largest are dropped.  Courtyards enclosed on all sides remain inside the outline.
+        """
+        import cv2
+        segs = [(np.asarray(r["p1"], float), np.asarray(r["p2"], float), max(float(r["thickness"]), 0.08))
+                for r in rects_2d]
+        pts = np.array([p for a, b, _ in segs for p in (a, b)])
+        pad = self.footprint_close_m + 1.0
+        lo = pts.min(axis=0) - pad
+        hi = pts.max(axis=0) + pad
+        while (hi - lo).prod() / res ** 2 > 3.0e7:      # keep the raster below ~30 Mpx
+            res *= 1.5
+        W, H = int(math.ceil((hi[0] - lo[0]) / res)) + 1, int(math.ceil((hi[1] - lo[1]) / res)) + 1
+        mask = np.zeros((H, W), np.uint8)
+        px = lambda p: (int(round((p[0] - lo[0]) / res)), int(round((p[1] - lo[1]) / res)))  # noqa: E731
+        for a, b, t in segs:
+            cv2.line(mask, px(a), px(b), 255, thickness=max(1, int(round(t / res))))
+        side = 2 * max(1, int(round(self.footprint_close_m / res))) + 1
+        closed = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_RECT, (side, side)))
+        free = (closed == 0).astype(np.uint8)
+        _n, lab = cv2.connectedComponents(free, connectivity=4)
+        border = np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))
+        solid = (~(np.isin(lab, border[border > 0]) & (free > 0))).astype(np.uint8) * 255
+        inset = int(round(0.5 * float(np.median([t for _, _, t in segs])) / res))
+        if inset > 0:
+            solid = cv2.erode(solid, cv2.getStructuringElement(cv2.MORPH_RECT, (2 * inset + 1, 2 * inset + 1)))
+        k = max(1, int(round(1.5 / res)))      # steps and strips narrower than 1.5 m are smoothed out
+        sq = cv2.getStructuringElement(cv2.MORPH_RECT, (k, k))
+        solid = cv2.morphologyEx(cv2.morphologyEx(solid, cv2.MORPH_OPEN, sq), cv2.MORPH_CLOSE, sq)
+        contours, _ = cv2.findContours(solid, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        polys = []
+        for c in contours:
+            a_m2 = cv2.contourArea(c) * res * res
+            if a_m2 < min_area:
+                continue
+            c = cv2.approxPolyDP(c, simplify / res, True)[:, 0, :].astype(float)
+            P = self._snap_outline(c * res + lo, segs)
+            if len(P) < 3:
+                continue
+            if self._poly_area(P) < 0:
+                P = P[::-1]
+            polys.append((a_m2, [(float(x), float(y)) for x, y in P]))
+        if not polys:
+            return []
+        big = max(a for a, _ in polys)
+        return [p for a, p in sorted(polys, key=lambda t: -t[0]) if a >= 0.05 * big]
+
+    @staticmethod
+    def _ring_length(poly):
+        P = np.asarray(poly, float)
+        return float(np.linalg.norm(np.roll(P, -1, axis=0) - P, axis=1).sum()) if len(P) > 1 else 0.0
+
+    def _find_facade_runs(self, rects_2d, piers):
+        """Facade walls along the slab outline, to be kept as gravity-only panels.
+
+        For every outline edge, the non-shear wall rects parallel to it (within 10 deg) whose end points lie
+        within facade_tol of it are projected onto it; overlapping projections and gaps up to 0.30 m
+        (vectorization breaks) are merged, and the stretches under a shear-wall pier on the same edge are
+        removed.  Runs that end within 0.30 m of an outline corner are extended to it; runs shorter than
+        facade_min_len are dropped (openings and stubs stay unsupported).  Each run lies exactly on the
+        outline edge, so the panel top coincides with the ring beam.  Shear-wall pier ends within 0.20 m of
+        an edge (close enough for the joint merge in connect.support_joints) are recorded in
+        self._sw_ring_pts so the ring beam is also jointed to facade shear walls.
+        """
+        tol, sin_tol = self.facade_tol, math.sin(math.radians(10.0))
+        runs, self._sw_ring_pts = [], []
+        for poly in self._slab_polys:
+            P = [np.asarray(p, float) for p in poly]
+            for ei in range(len(P)):
+                A, B = P[ei], P[(ei + 1) % len(P)]
+                d = B - A
+                L = float(np.hypot(*d))
+                if L < 1e-6:
+                    continue
+                u = d / L
+                nrm = np.array([-u[1], u[0]])
+
+                def on_edge(p1, p2, tol_):
+                    p1, p2 = np.asarray(p1, float), np.asarray(p2, float)
+                    v = p2 - p1
+                    lv = float(np.hypot(*v))
+                    if lv < 1e-6 or abs(float(u[0] * v[1] - u[1] * v[0])) / lv > sin_tol:
+                        return None
+                    if max(abs(float((p1 - A) @ nrm)), abs(float((p2 - A) @ nrm))) > tol_:
+                        return None
+                    t1, t2 = sorted((float((p1 - A) @ u), float((p2 - A) @ u)))
+                    t1, t2 = max(t1, 0.0), min(t2, L)
+                    return (t1, t2) if t2 - t1 > 0.05 else None
+
+                for pr in piers:
+                    if on_edge(pr["ends"][:2], pr["ends"][2:], 0.20):
+                        # the pier's own end point (not its projection, which would split the pier a few mm
+                        # from its corner and leave a sliver panel)
+                        for e in (pr["ends"][:2], pr["ends"][2:]):
+                            te = float((np.asarray(e, float) - A) @ u)
+                            if 0.05 < te < L - 0.05:
+                                self._sw_ring_pts.append((ei, id(poly), tuple(float(v) for v in e)))
+                if L < self.facade_min_len:
+                    continue
+                iv = []
+                for r in rects_2d:
+                    if not r["is_sw"]:
+                        s = on_edge(r["p1"], r["p2"], tol)
+                        if s:
+                            iv.append((s[0], s[1], r))
+                if not iv:
+                    continue
+                iv.sort(key=lambda x: x[0])
+                merged = []
+                for t0, t1, r in iv:
+                    if merged and t0 <= merged[-1][1] + 0.30:
+                        merged[-1][1] = max(merged[-1][1], t1)
+                        merged[-1][2].append(r)
+                    else:
+                        merged.append([t0, t1, [r]])
+                sw_iv = [s for pr in piers for s in [on_edge(pr["ends"][:2], pr["ends"][2:], tol)] if s]
+                for t0, t1, rs in merged:
+                    pieces = [(t0, t1)]
+                    for a, b in sw_iv:
+                        nxt = []
+                        for c0, c1 in pieces:
+                            if b <= c0 or a >= c1:
+                                nxt.append((c0, c1))
+                                continue
+                            if a > c0:
+                                nxt.append((c0, a))
+                            if b < c1:
+                                nxt.append((b, c1))
+                        pieces = nxt
+                    for c0, c1 in pieces:
+                        c0 = 0.0 if c0 <= 0.30 else c0
+                        c1 = L if c1 >= L - 0.30 else c1
+                        if c1 - c0 < self.facade_min_len:
+                            continue
+                        t = float(np.median([r["thickness"] for r in rs]))
+                        runs.append(dict(p1=tuple(float(v) for v in A + c0 * u),
+                                         p2=tuple(float(v) for v in A + c1 * u),
+                                         length=c1 - c0, thickness=max(t, self.gravity_wall_min_t),
+                                         wall_id=rs[0]["wall_id"], rect_id=rs[0]["rect_id"]))
+        return runs
+
+    def _insert_ring_points(self, pairs):
+        """Insert the end points of facade runs (and of facade shear-wall piers) into the slab outlines as
+        collinear vertices, so the ring beam is divided there and shares a joint with each wall end."""
+        pts = [np.asarray(p, float) for pr in pairs for p in pr]
+        sw = getattr(self, "_sw_ring_pts", [])
+        if not pts and not sw:
+            return
+        Q = np.vstack(pts) if pts else np.zeros((0, 2))
+        out = []
+        for poly in self._slab_polys:
+            P = [tuple(map(float, p)) for p in poly]
+            new = []
+            for ei in range(len(P)):
+                A, B = np.array(P[ei]), np.array(P[(ei + 1) % len(P)])
+                new.append(P[ei])
+                d = B - A
+                L = float(np.hypot(*d))
+                if L < 1e-6:
+                    continue
+                u = d / L
+                cand = []          # (t along the edge, point)
+                if len(Q):
+                    t = (Q - A) @ u
+                    off = np.abs((Q - A) @ np.array([-u[1], u[0]]))
+                    sel = (off < 1e-6) & (t > 0.05) & (t < L - 0.05)
+                    cand += [(float(tv), tuple(map(float, Q[i]))) for tv, i in zip(t[sel], np.flatnonzero(sel))]
+                # shear-wall pier ends recorded for this edge (up to 0.20 m off it: the ring bends onto the corner)
+                cand += [(float((np.asarray(p) - A) @ u), p) for (e_i, pid, p) in sw if e_i == ei and pid == id(poly)]
+                last = 0.0
+                for tv, p in sorted(cand):
+                    if tv - last > 0.05 and tv < L - 0.05:
+                        new.append(p)
+                        last = tv
+            out.append(new)
+        self._slab_polys = out
+
     def _beam_section_name(self):
         """Register (once) and return the default beam section name."""
         w_mm = int(round(self.beam_width_m * 1000))
@@ -742,23 +1305,24 @@ class ETABSExporter:
                 name=name, material="CONC", thickness_m=t_mm / 1000.0)
         return name
 
-    def _build_story_beams(self, story, hull_ids):
+    def _build_story_beams(self, story, rings):
         """
         Floor-level beams at the top of `story`:
-          - a perimeter ring beam along the slab boundary (always), plus
+          - a perimeter ring beam along each slab boundary (always), plus
           - tie/spandrel beams over wall tops per `beam_mode`.
         Edges are de-duplicated so a wall top that lies on the ring is not
-        doubled.
+        doubled.  `rings` is a list of boundary node-id loops (one per slab).
         """
         sec = self._beam_section_name()
         edges = {}  # frozenset(a, b) -> (a, b)
 
-        # 1. Perimeter ring along the slab boundary.
-        n = len(hull_ids)
-        for i in range(n):
-            a, b = hull_ids[i], hull_ids[(i + 1) % n]
-            if a != b:
-                edges[frozenset((a, b))] = (a, b)
+        # 1. Perimeter ring along each slab boundary.
+        for ring in rings:
+            n = len(ring)
+            for i in range(n):
+                a, b = ring[i], ring[(i + 1) % n]
+                if a != b:
+                    edges[frozenset((a, b))] = (a, b)
 
         # 2. Interior tie/spandrel beams over wall tops.
         if self.beam_mode != "perimeter":
@@ -963,12 +1527,16 @@ class ETABSExporter:
         - Otherwise the pier is one wall panel with boundary columns at its ends.
         """
         import math
+        legacy = self.pier_columns == "legacy"
         for pr in piers:
             x1, y1, x2, y2 = pr["ends"]
             L = pr["length"]
-            if L < self.col_max_len:
+            # legacy: piers under col_max_len are columns.  ec8: only piers with l_w / b_w <= 4 are columns;
+            # EN 1998-1 5.1.2 classifies a member with l_w / b_w > 4 as a wall.
+            demote = L < self.col_max_len if legacy else L <= 4.0 * max(pr["thickness"], 1e-3)
+            if demote:
                 cx, cy = pr["center"]
-                self._add_column(cx, cy, z_bot, z_top, story)
+                self._add_column(cx, cy, z_bot, z_top, story, source="short_pier")
                 continue
 
             # split long piers (20% tolerance so a 3.1 m wall stays whole)
@@ -983,16 +1551,16 @@ class ETABSExporter:
                 self._add_wall_panel(ax1, ay1, ax2, ay2, z_bot, z_top,
                                      pr["thickness"], True, story,
                                      pr["wall_id"], pr["rect_id"])
-            if self.boundary_columns:
+            if self.boundary_columns and legacy:
                 for k in range(n + 1):
                     jx = x1 + (x2 - x1) * k / n
                     jy = y1 + (y2 - y1) * k / n
-                    self._add_column(jx, jy, z_bot, z_top, story)
+                    self._add_column(jx, jy, z_bot, z_top, story, source="pier_boundary")
 
     def _build_corner_columns(self, story, z_bot, z_top):
         """Legacy: place a column at every footprint corner of this story."""
         for (x, y) in getattr(self, "_footprint_corners", []):
-            self._add_column(x, y, z_bot, z_top, story)
+            self._add_column(x, y, z_bot, z_top, story, source="corner")
 
     # -- structural grid (new default) ---------------------------------
 
@@ -1029,31 +1597,46 @@ class ETABSExporter:
                            r["thickness"], bool(r["is_sw"]), r["rect_id"])
                 for r in rects_2d]
 
-        gnn_cols = self.data.get("columns") or []
-        if gnn_cols:
-            # GNN-predicted columns: keep axes/beams from the rules, override
-            # the column points themselves.
-            res = sg.place_columns(segs, max_span=self.max_span,
-                                   pier_end_columns=False)
+        gnn_cols = (self.data.get("columns") or []) if self.column_source == "hybrid" else []
+        preset = sg.GRID_PRESETS[self.column_grid]
+        fp = self._slab_polys if getattr(self, "_footprint_ok", False) else None
+        # gravity facade walls are vertical supports for the grid (no grid or span column on them)
+        extra = [sg.Segment(np.array(r["p1"], float), np.array(r["p2"], float), r["thickness"], False, "facade")
+                 for r in self._facade_runs] if self.facade_walls == "gravity" else []
+        res = sg.place_columns(segs, max_span=self.max_span, pier_end_columns=False, footprint=fp,
+                               extra_supports=extra, **preset)
+        if gnn_cols and self.column_grid == "coarse":
+            # The network chooses among the unsupported coarse-grid intersections; the span rule then
+            # guarantees supports at <= max_span along every axis.
+            n_rule = len(res.columns)
+            res.columns = sg.select_columns(res, segs, [(c["x"], c["y"]) for c in gnn_cols],
+                                            snap=self.gnn_snap_m, max_span=self.max_span,
+                                            min_col_spacing=preset["min_col_spacing"], extra_supports=extra)
+            logger.info("  coarse grid: %d rule columns -> %d (%d GNN-selected, %d span)", n_rule,
+                        len(res.columns), sum(c.reason == "gnn" for c in res.columns),
+                        sum(c.reason == "span" for c in res.columns))
+        elif gnn_cols:
+            # Published behaviour: GNN-predicted points replace the grid points; axes and beams from rules.
             res.columns = [sg.ColumnPoint(float(c["x"]), float(c["y"]),
                                           c.get("source", "gnn"),
                                           float(c.get("size_m", self.col_size)))
                            for c in gnn_cols]
             logger.info("  grid columns: %d GNN-predicted points", len(res.columns))
-        else:
-            res = sg.place_columns(segs, max_span=self.max_span,
-                                   pier_end_columns=False)
         sg.size_all_columns(res, self.n_stories, fc_mpa=self.fc)
         self._grid = res
-        self._grid_beam_lines = sg.beam_lines(res, segs)
+        self._grid_beam_lines = sg.beam_lines(res, segs, extra_supports=extra)
         logger.info("  grid: %d x-axes, %d y-axes, %d columns, "
                     "%d interior beam spans",
                     len(res.axes_x), len(res.axes_y), len(res.columns),
                     len(self._grid_beam_lines))
 
+    # ColumnPoint.reason -> column source tag written to the JSON
+    _GRID_SOURCE = {"grid": "grid_rule", "span": "span_rule", "gnn": "gnn", "pier_end": "pier_boundary"}
+
     def _build_grid_columns(self, story, z_bot, z_top):
         for c in self._grid.columns:
-            self._add_column(c.x, c.y, z_bot, z_top, story, size=c.size_m)
+            self._add_column(c.x, c.y, z_bot, z_top, story, size=c.size_m,
+                             source=self._GRID_SOURCE.get(c.reason, c.reason))
 
     def _column_section_name(self, size=None):
         b = size or self.col_size
@@ -1064,8 +1647,13 @@ class ETABSExporter:
                 name=name, material="CONC", width_m=b, depth_m=b)
         return name
 
-    def _add_column(self, x, y, z_bot, z_top, story, size=None):
-        """Create one vertical column member (de-duplicated per story/location)."""
+    def _add_column(self, x, y, z_bot, z_top, story, size=None, source="other"):
+        """Create one vertical column member (de-duplicated per story/location).
+
+        `source` records the placement rule: grid_rule, span_rule, gnn, short_pier, pier_boundary, corner,
+        post_beam_end, post_floating, post_corner, post_span.  When two rules place a column at the same
+        location the first one wins, both for the tag and for the section.
+        """
         key = (story, round(x, 3), round(y, 3))
         if key in self._col_keys:
             return
@@ -1076,7 +1664,7 @@ class ETABSExporter:
         self.frame_members.append(FrameMember(
             id=f"C_{uuid.uuid4().hex[:6]}",
             start_node=n_b.id, end_node=n_t.id,
-            section=sec, member_type="column", story=story))
+            section=sec, member_type="column", story=story, source=source))
 
     # ------------------------------------------------------------------
     # Export to ETABS via COM (uses the ETABSHandler)
@@ -1159,6 +1747,20 @@ class ETABSExporter:
                 logger.warning("ETABS: SetMPIsotropic returned %s", ret)
             logger.info("ETABS: defined material CONC (fc=%.0f MPa, E=%.0f MPa)",
                         self.fc, E_mpa)
+            if any(sec.material == "MASONRY" for sec in self.wall_sections.values()):
+                # masonry infill for the gravity-only facade panels (eMatType 8 = Masonry); not verified in ETABS
+                MATERIAL_MASONRY = 8
+                ret = sap.PropMaterial.SetMaterial("MASONRY", MATERIAL_MASONRY)
+                if ret != 0:
+                    logger.warning("ETABS: SetMaterial(MASONRY) returned %s", ret)
+                ret = sap.PropMaterial.SetMPIsotropic("MASONRY", self.masonry_e * 1000, 0.15, 0.000006)
+                if ret != 0:
+                    logger.warning("ETABS: SetMPIsotropic(MASONRY) returned %s", ret)
+                ret = sap.PropMaterial.SetWeightAndMass("MASONRY", 1, self.masonry_gamma)
+                if ret != 0:
+                    logger.warning("ETABS: SetWeightAndMass(MASONRY) returned %s", ret)
+                logger.info("ETABS: defined material MASONRY (E=%.0f MPa, %.1f kN/m3)",
+                            self.masonry_e, self.masonry_gamma)
 
             # 2. Define wall sections (correct signature: Name, WallPropType, ShellType, MatProp, Thickness)
             for sec in self.wall_sections.values():
@@ -1169,11 +1771,17 @@ class ETABSExporter:
                         sec.name,
                         1,                  # eWallPropType.Specified
                         1,                  # eShellType.ShellThin
-                        "CONC",
+                        sec.material,
                         sec.thickness_m,
                     )
                     if ret != 0:
                         raise RuntimeError(f"SetWall returned {ret}")
+                    if sec.modifiers:
+                        # gravity-only facade wall (GRAVITY_WALL_MODIFIERS); not verified against ETABS
+                        retm = sap.PropArea.SetModifiers(sec.name, list(sec.modifiers))
+                        retm = retm[-1] if isinstance(retm, (tuple, list)) else retm
+                        if retm != 0:
+                            logger.warning("ETABS: SetModifiers(%s) returned %s", sec.name, retm)
                     logger.info("ETABS: defined section %s (t=%.0fmm)",
                                 sec.name, sec.thickness_m * 1000)
                 except Exception as e:
@@ -1449,9 +2057,13 @@ class ETABSExporter:
                 logger.info("ETABS: assigned rigid diaphragm to %d joints",
                             n_pt_diaph)
 
-            # 6. Add frame members
+            # 6. Add frame members (facade infill: distributed loads in pattern FACADE; not verified in ETABS)
             n_frames = 0
             n_frames_fail = 0
+            if any(fm.loads for fm in self.frame_members):
+                ret = sap.LoadPatterns.Add("FACADE", 2, 0.0, True)   # eLoadPatternType 2 = SuperDead
+                if (ret[-1] if isinstance(ret, (tuple, list)) else ret) != 0:
+                    logger.warning("ETABS: LoadPatterns.Add(FACADE) returned %s", ret)
             for fm in self.frame_members:
                 try:
                     n1 = self.nodes[fm.start_node]
@@ -1461,6 +2073,12 @@ class ETABSExporter:
                         float(n2.x), float(n2.y), float(n2.z),
                         "", fm.section)
                     ret_code = ret[-1] if isinstance(ret, (tuple, list)) else ret
+                    if ret_code == 0 and fm.loads and isinstance(ret, (tuple, list)):
+                        for l in fm.loads:   # MyType 1 = force/length, Dir 10 = gravity, relative distances
+                            rl = sap.FrameObj.SetLoadDistributed(ret[0], l["pattern"], 1, 10, l["d1"], l["d2"],
+                                                                 l["w_kn_m"], l["w_kn_m"], "Global", True, False)
+                            if (rl[-1] if isinstance(rl, (tuple, list)) else rl) != 0:
+                                logger.warning("ETABS: SetLoadDistributed(%s) returned %s", fm.id, rl)
                     if ret_code == 0:
                         n_frames += 1
                     else:
@@ -1513,6 +2131,15 @@ class ETABSExporter:
                 "concrete_fc_mpa": self.fc,
                 "wall_mode": self.wall_mode,
                 "frame_angle_deg": self.frame_angle_deg,
+                "columns": {"grid": self.column_grid, "source": self.column_source,
+                            "pier_columns": self.pier_columns, "sizing": self.column_sizing,
+                            "load_kpa": self.column_load_kpa},
+                "slab_outline": self.slab_outline,
+                "footprint": getattr(self, "footprint_info", None),
+                "facade_walls": dict(mode=self.facade_walls,
+                                     material=("masonry" if self.facade_walls == "infill" else self.facade_material),
+                                     masonry_unit_weight_kn_m3=self.masonry_gamma,
+                                     **(getattr(self, "facade_info", None) or {})),
             },
             "stories": self.stories,
             "materials": [{
@@ -1522,7 +2149,15 @@ class ETABSExporter:
                 "E_mpa": round(4700 * math.sqrt(self.fc), 1),
                 "poisson": 0.2,
                 "thermal_coeff": 0.0000055,
-            }],
+                "unit_weight_kn_m3": 25.0,
+            }] + ([{
+                "name": "MASONRY",
+                "type": "masonry",
+                "E_mpa": self.masonry_e,
+                "poisson": 0.15,
+                "thermal_coeff": 0.000006,
+                "unit_weight_kn_m3": self.masonry_gamma,
+            }] if any(s.material == "MASONRY" for s in self.wall_sections.values()) else []),
             "wall_sections": [s.to_dict() for s in self.wall_sections.values()],
             "beam_sections": [b.to_dict() for b in self.beam_sections.values()],
             "column_sections": [c.to_dict() for c in self.column_sections.values()],
@@ -1625,7 +2260,7 @@ class ETABSExporter:
         print(f"  Frame members:  {len(self.frame_members)}")
         print(f"  Wall sections:  {len(self.wall_sections)}")
         for sec in self.wall_sections.values():
-            tag = "SW" if sec.is_shear_wall else "W"
+            tag = "SW" if sec.is_shear_wall else "GW, gravity only" if sec.role == "gravity" else "W"
             n = sum(1 for wp in self.wall_panels if wp.section == sec.name)
             print(f"    {sec.name:10s}  t={sec.thickness_m*1000:.0f}mm  "
                   f"[{tag}]  {n} panels")
@@ -1698,6 +2333,43 @@ def main():
     parser.add_argument("--max-span", type=float, default=6.0,
                         help="Max slab/beam span (m) before intermediate "
                              "columns are inserted")
+    parser.add_argument("--column-grid", default="coarse", choices=["coarse", "dense"],
+                        help="Structural-grid preset for column candidates: 'coarse' = axes backed by "
+                             ">= 2 m of wall and >= 3 m apart (default); 'dense' = published (1.5 m / 1.8 m)")
+    parser.add_argument("--column-source", default="hybrid", choices=["hybrid", "rules"],
+                        help="'hybrid' = GNN column predictions choose among the grid candidates "
+                             "(default); 'rules' = rule engine only, GNN columns ignored")
+    parser.add_argument("--pier-columns", default="ec8", choices=["ec8", "legacy"],
+                        help="'ec8' = piers with l/t <= 4 become columns, no pier-end columns (default); "
+                             "'legacy' = piers < --col-max-len become columns, boundary columns at pier ends")
+    parser.add_argument("--column-sizing", default="tributary", choices=["tributary", "legacy"],
+                        help="'tributary' = every column sized from the area it carries in the exported "
+                             "model (default); 'legacy' = axis-spacing rule for grid columns, --col-size for others")
+    parser.add_argument("--column-load", type=float, default=12.0,
+                        help="Floor load per storey for column sizing (kPa)")
+    parser.add_argument("--gnn-snap", type=float, default=1.0,
+                        help="Largest distance (m) from a GNN prediction to the grid candidate it selects")
+    parser.add_argument("--slab-outline", default="footprint", choices=["footprint", "hull"],
+                        help="'footprint' = building outline traced from the walls (default); "
+                             "'hull' = convex hull of the wall end points (published)")
+    parser.add_argument("--footprint-close", type=float, default=3.0,
+                        help="Half-width (m) of the gaps and notches bridged when tracing the footprint "
+                             "(default 3.0 = half the 6 m maximum slab span)")
+    parser.add_argument("--facade-walls", default="infill", choices=["infill", "gravity", "drop"],
+                        help="'infill' = non-shear walls on the slab outline are non-structural masonry infill, "
+                             "applied as line loads on the ring beam (default); 'gravity' = kept as gravity-only "
+                             "wall panels under the ring beam; 'drop' = no facade walls and no facade load (published)")
+    parser.add_argument("--facade-material", default="masonry", choices=["masonry", "rc"],
+                        help="Material of the panels for --facade-walls gravity: 'masonry' (default; not counted as "
+                             "RC concrete) or 'rc' concrete walls")
+    parser.add_argument("--masonry-E", type=float, default=3000.0,
+                        help="Masonry modulus (MPa) for --facade-material masonry (EN 1996-1-1: E = 1000 fk)")
+    parser.add_argument("--masonry-weight", type=float, default=12.0,
+                        help="Masonry unit weight (kN/m3) of the facade (infill loads, masonry panels)")
+    parser.add_argument("--published-columns", action="store_true",
+                        help="Reproduce the published column system: --column-grid dense "
+                             "--pier-columns legacy --column-sizing legacy (the published model also needs "
+                             "--slab-outline hull --facade-walls drop)")
     parser.add_argument("--no-connect", action="store_true",
                         help="Skip the joint-connectivity step (etabs/connect.py); "
                              "reproduces the exporter used before October 2026")
@@ -1720,6 +2392,9 @@ def main():
 
     logging.basicConfig(level=logging.INFO,
                         format="%(levelname)s | %(message)s")
+
+    if args.published_columns:
+        args.column_grid, args.pier_columns, args.column_sizing = "dense", "legacy", "legacy"
 
     with open(args.input) as f:
         enriched = json.load(f)
@@ -1747,6 +2422,18 @@ def main():
         connect_joints=not args.no_connect,
         max_beam_run_m=args.max_beam_run,
         principal_frame=not args.no_principal_frame,
+        column_grid=args.column_grid,
+        column_source=args.column_source,
+        pier_columns=args.pier_columns,
+        column_sizing=args.column_sizing,
+        column_load_kpa=args.column_load,
+        gnn_snap_m=args.gnn_snap,
+        slab_outline=args.slab_outline,
+        footprint_close_m=args.footprint_close,
+        facade_walls=args.facade_walls,
+        facade_material=args.facade_material,
+        masonry_e_mpa=args.masonry_E,
+        masonry_unit_weight_kn_m3=args.masonry_weight,
     )
     exporter.build_model()
     exporter.print_summary()

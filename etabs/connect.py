@@ -20,7 +20,7 @@ by an independent OpenSees solve: 16.6 % of beams floating in the median evaluat
 Counts are returned per step and stored in exp.connect_stats.
 """
 from __future__ import annotations
-import math, uuid
+import dataclasses, math, uuid
 import numpy as np
 
 
@@ -51,10 +51,9 @@ def _split_panels_at(exp, q2, merge):
             out.append(wp); continue
         nb = exp._get_or_create_node(q[0], q[1], bl[2])
         nt = exp._get_or_create_node(q[0], q[1], tl[2])
-        common = dict(section=wp.section, thickness_m=wp.thickness_m, is_shear_wall=wp.is_shear_wall,
-                      story=wp.story, wall_id=wp.wall_id, rect_id=wp.rect_id)
-        out.append(WP(id=wp.id + "a", nodes=[wp.nodes[0], nb.id, nt.id, wp.nodes[3]], **common))
-        out.append(WP(id=wp.id + "b", nodes=[nb.id, wp.nodes[1], wp.nodes[2], nt.id], **common))
+        # dataclasses.replace keeps every other field (section, role, story, ...)
+        out.append(dataclasses.replace(wp, id=wp.id + "a", nodes=[wp.nodes[0], nb.id, nt.id, wp.nodes[3]]))
+        out.append(dataclasses.replace(wp, id=wp.id + "b", nodes=[nb.id, wp.nodes[1], wp.nodes[2], nt.id]))
         n_split += 1
     exp.wall_panels = out
     return n_split
@@ -75,7 +74,7 @@ def _components(exp):
     return f, based
 
 
-def _post_stack(exp, x, y, top, near: float = 0.005):
+def _post_stack(exp, x, y, top, near: float = 0.005, source: str = "post"):
     """Gravity post from storey `top` down to the base on one column line.  (x, y) is the exact joint position; storeys that
     already have a column on that line (within `near`, the node-merge tolerance) are skipped."""
     cols = [(fm, _xyz(exp, fm.start_node)) for fm in exp.frame_members if fm.member_type == "column"]
@@ -86,7 +85,8 @@ def _post_stack(exp, x, y, top, near: float = 0.005):
     n = 0
     for s_ in range(top, -1, -1):
         if s_ in have: continue
-        exp._add_column(x, y, exp.base_z + s_ * exp.floor_h, exp.base_z + (s_ + 1) * exp.floor_h, s_); n += 1
+        exp._add_column(x, y, exp.base_z + s_ * exp.floor_h, exp.base_z + (s_ + 1) * exp.floor_h, s_,
+                        source=source); n += 1
     return n
 
 
@@ -185,7 +185,7 @@ def connect_model(exp, tol: float = 0.20, merge: float = 0.005) -> dict:
             story = int(round((p[2] - exp.base_z) / exp.floor_h)) - 1
             if story < 0: continue
             z_top = exp.base_z + (story + 1) * exp.floor_h
-            exp._add_column(float(p[0]), float(p[1]), z_top - exp.floor_h, z_top, story)
+            exp._add_column(float(p[0]), float(p[1]), z_top - exp.floor_h, z_top, story, source="post_floating")
             st["posts_floating"] += 1
     exp._in_repair = False
     f, based = _components(exp)
@@ -280,7 +280,7 @@ def support_joints(exp, tol: float = 0.20, merge: float = 0.005) -> dict:
         stacks[key] = (max(prev[0], story) if prev else story, float(p[0]), float(p[1]))
     exp._in_repair = True
     for top, x, y in stacks.values():
-        _post_stack(exp, x, y, top)
+        _post_stack(exp, x, y, top, source="post_corner")
         st["posts_corner"] += 1
     exp._in_repair = False
     return st
@@ -355,7 +355,7 @@ def limit_spans(exp, max_span: float = 6.0, near: float = 1.0) -> dict:
             posts[key] = (max(prev[0], story) if prev else story, float(q[0]), float(q[1]))
     exp._in_repair = True
     for top, x, y in posts.values():
-        _post_stack(exp, x, y, top)
+        _post_stack(exp, x, y, top, source="post_span")
         st["posts_span"] += 1
     exp._in_repair = False
     return st

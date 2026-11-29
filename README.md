@@ -46,6 +46,51 @@ design.
   directions; `--no-principal-frame` restores drawing-axis processing. For
   drawings within 5 degrees of the axes the step is inactive.
 
+### Column system
+
+Columns are placed on a coarse structural grid: axes come only from wall clusters backed by at least
+2 m of wall and at least 3 m apart, and virtual axes keep every span at or below 6 m. The GNN's column
+predictions choose which unsupported grid intersections receive a column, and a span rule fills any
+remaining gap. A shear-wall pier becomes a column only if its length is at most four times its
+thickness (EN 1998-1 5.1.2); there are no extra columns at pier ends. After the joint-connectivity
+step every column, posts included, is sized from the floor area it actually carries. Each column in
+`model_fem.json` records the rule that placed it (`source`) and its tributary area (`trib_area_m2`).
+
+`--published-columns` reproduces the column system of the submitted manuscript (dense grid, boundary
+columns at pier ends, axis-spacing sizing). `--column-source rules` ignores the GNN columns.
+
+### Slab and facade
+
+The slab follows the building footprint traced from the walls: gaps and notches narrower than 6 m are
+bridged, wider re-entrant corners and gaps between blocks are not slab, and enclosed courtyards stay
+slab. The ring beam runs along this outline (`--slab-outline hull` restores the published convex hull).
+
+Non-shear walls that lie on the slab outline are treated as the facade. By default they are
+non-structural masonry infill (`--facade-walls infill`): they are not model elements, and each storey's
+facade weight is a line load (load pattern `FACADE`, 12 kN/m³ × wall thickness × clear storey height) on
+the ring beam of the floor it stands on, only where the wall exists. The loads are written per beam
+(`frame_members[].loads`), are pushed to ETABS as distributed loads, enter the tributary column sizing,
+and are applied in the OpenSees check. `--facade-walls gravity` instead keeps the facade as gravity-only
+wall panels under the ring beam (`--facade-material masonry|rc`), and `--facade-walls drop` ignores it.
+The published model is `--published-columns --slab-outline hull --facade-walls drop`.
+
+The ETABS push (`push_to_etabs`) has not been run against ETABS for this revision.
+
+### OpenSees check
+
+`tools/opensees_check.py` solves the exported model independently (gravity and modal analysis). In
+this revision it merges joints within 5 mm across bin boundaries, gives columns with a small plan
+offset the vertical-member transformation, and collapses wall panels shorter than 2 cm (and chains of
+them) onto one joint line instead of meshing them. Facade infill loads act on the beams in the gravity
+case and in the seismic mass; gravity facade panels, if used, are modelled as storey-high axial struts.
+On the 4,572 published MSD models these corrections leave the coherence scores identical and the
+deflection and period statistics (median, 95th percentile, maximum) unchanged.
+
+### Retraining Stage 1
+
+`stages/stage_1/train_stage1.py` retrains the Stage-1 wall segmenter on the official CubiCasa5K splits
+and scores any checkpoint under the protocol of the paper. See `stages/stage_1/RETRAIN.md`.
+
 ### Outputs behind the paper
 
 `release/outputs/` holds the machine-readable outputs read by the manuscript:

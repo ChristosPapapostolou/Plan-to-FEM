@@ -30,6 +30,8 @@ import numpy as np
 
 G_ACC, GAMMA_C = 9.81, 25.0
 SDL, LIVE, PSI2 = 1.5, 2.0, 0.3
+GRAV_EI = 0.001     # flexural stiffness factor of the struts that idealize a gravity-only wall panel
+SLIVER_M = 0.02     # wall panels shorter than this are collapsed onto one joint line instead of meshed
 
 
 def _poly_props(xy):
@@ -70,6 +72,9 @@ def analyse(model_path: str, *, connect='as_exported', snap_tol=0.20, target_el=
     mat = M['materials'][0]
     E = mat['E_mpa'] * 1e3; nu = mat.get('poisson', 0.2); Gm = E / (2 * (1 + nu))
     secs = {s['name']: s for s in M.get('column_sections', []) + M.get('beam_sections', [])}
+    # wall material per section (gravity facade panels may be masonry); frames, shear walls and slabs use mat
+    mats = {m_['name']: m_ for m_ in M['materials']}
+    wsec_mat = {s_['name']: mats.get(s_.get('material'), mat) for s_ in M.get('wall_sections', [])}
     nodes = {n['id']: np.array([n['x'], n['y'], n['z']], float) for n in M['nodes']}
     levels = sorted({round(s['z_top'], 3) for s in M['stories']})
     H = max(levels)
@@ -83,8 +88,14 @@ def analyse(model_path: str, *, connect='as_exported', snap_tol=0.20, target_el=
         bot = P[np.isclose(P[:, 2], zb)]
         if len(bot) != 2: continue
         a, b = bot[0, :2].copy(), bot[1, :2].copy()
+        # canonical end order, so the panels of one wall stack are meshed from the same end on every storey and
+        # their intermediate nodes (a + (b - a) t) round to the same joint
+        if (round(b[0], 3), round(b[1], 3)) < (round(a[0], 3), round(a[1], 3)): a, b = b, a
         if np.linalg.norm(b - a) < 1e-3 or zt - zb < 1e-3: continue
-        walls.append(dict(a=a, b=b, zb=float(zb), zt=float(zt), t=float(wp.get('thickness_m', 0.2)), ids=set(wp['nodes']), extra=[]))
+        wm = wsec_mat.get(wp.get('section'), mat)
+        walls.append(dict(a=a, b=b, zb=float(zb), zt=float(zt), t=float(wp.get('thickness_m', 0.2)), ids=set(wp['nodes']), extra=[],
+                          gravity=wp.get('role') == 'gravity', E=wm['E_mpa'] * 1e3, nu=wm.get('poisson', nu),
+                          gamma=wm.get('unit_weight_kn_m3', GAMMA_C), masonry=wm.get('type') == 'masonry'))
     wall_node_ids = set().union(*[w['ids'] for w in walls]) if walls else set()
 
     # ---------------- (0) connectivity audit of beam ends
@@ -136,23 +147,70 @@ def analyse(model_path: str, *, connect='as_exported', snap_tol=0.20, target_el=
     # ---------------- build OpenSees model
     ops.wipe(); ops.model('basic', '-ndm', 3, '-ndf', 6)
     key2tag, xyz = {}, {}
+    # sliver panels (< SLIVER_M long, e.g. a pier split a few mm from its corner) get no element: a shell a few
+    # millimetres wide makes the stiffness matrix singular, and skipping it would leave the two sides
+    # disconnected. Their far edge is collapsed onto the near edge instead (alias), so both sides share joints.
+    alias = [(w['b'], w['a'], w['zb'], w['zt']) for w in walls if float(np.linalg.norm(w['b'] - w['a'])) < SLIVER_M]
     def node_at(p):
+        p = np.asarray(p, float)
+        for _ in range(len(alias)):   # follow chains of adjacent slivers to the first near edge
+            for b_, a_, zb_, zt_ in alias:
+                if zb_ - 1e-3 <= p[2] <= zt_ + 1e-3 and float(np.linalg.norm(p[:2] - b_)) < 1e-3:
+                    p = np.r_[a_, p[2]]; break
+            else:
+                break
+        # merge within 5 mm, also across bin boundaries (the joints of one wall stack can differ by a few mm
+        # between storeys after the connectivity step, and an exact bin lookup then splits the stack)
         k = (round(p[0] / 0.005), round(p[1] / 0.005), round(p[2] / 0.005))
         t = key2tag.get(k)
+        if t is None:
+            for dk in ((i, j, l) for i in (-1, 0, 1) for j in (-1, 0, 1) for l in (-1, 0, 1)):
+                t2 = key2tag.get((k[0] + dk[0], k[1] + dk[1], k[2] + dk[2]))
+                if t2 is not None and float(np.linalg.norm(xyz[t2] - np.asarray(p, float))) <= 0.005:
+                    return t2
         if t is None:
             t = len(key2tag) + 1; key2tag[k] = t; xyz[t] = np.asarray(p, float)
             ops.node(t, float(p[0]), float(p[1]), float(p[2]))
         return t
     ele_nodes, ele_kind, ele_w, ele_dims = {}, {}, {}, {}
-    sec_tags = {}; wall_base = set(); support = set()
+    ele_fac = {}   # beam tag -> (length, facade line loads) from the exporter (facade_walls='infill')
+    sec_tags = {}; wall_base = set(); gwall_base = set(); support = set()
+    ops.geomTransf('Linear', 1, 1.0, 0.0, 0.0)
+    ops.geomTransf('Linear', 2, 0.0, 0.0, 1.0)
+    out['n_sliver_panels'] = len(alias)
     for w in walls:
         L = float(np.linalg.norm(w['b'] - w['a'])); h = w['zt'] - w['zb']
+        if L < SLIVER_M: continue   # collapsed onto its near edge (alias above)
+        if w['gravity']:
+            # gravity-only facade wall: storey-high axial struts at <= target_el spacing (end struts on the
+            # panel corners, which the ring beam shares), each with the wall area of its tributary length and
+            # GRAV_EI of its flexural stiffness, so the wall carries vertical load but almost no lateral load.
+            # (Mirrors the ETABS modifiers f22 = 1, f11 = f12 = m = 0.001; an orthotropic shell crashes this
+            # OpenSeesPy build.)
+            nh = max(1, math.ceil(L / target_el))
+            ts = sorted(set([i / nh for i in range(nh + 1)] + list(w['extra'])))
+            ts = [t for k, t in enumerate(ts) if k == 0 or t - ts[k - 1] > 0.02 / L] if L > 0 else ts
+            if len(ts) < 2: ts = [0.0, 1.0]   # a sliver panel still gets one element between its two ends
+            if ts[-1] < 1.0: ts[-1] = 1.0
+            for k, t in enumerate(ts):
+                trib = L * ((ts[min(k + 1, len(ts) - 1)] - ts[max(k - 1, 0)]) / 2.0)
+                p = w['a'] + (w['b'] - w['a']) * t
+                i1, i2 = node_at(np.r_[p, w['zb']]), node_at(np.r_[p, w['zt']])
+                A = w['t'] * trib; Iw = GRAV_EI * w['t'] * trib ** 3 / 12; It = GRAV_EI * trib * w['t'] ** 3 / 12
+                tag = 200000 + len(ele_nodes) + 1
+                ops.element('elasticBeamColumn', tag, i1, i2, A, w['E'], w['E'] / (2 * (1 + w['nu'])), It + Iw, Iw, It, 1)
+                ele_nodes[tag] = (i1, i2); ele_kind[tag] = 'gwall'; ele_w[tag] = w['gamma'] * A * h
+                ele_dims[tag] = (trib, w['t'])
+                support.update((i1, i2))
+                if w['zb'] < 1e-3: gwall_base.add(tag)    # element tags: base nodes may be shared with walls/columns
+            continue
         if w['t'] not in sec_tags:
             sec_tags[w['t']] = len(sec_tags) + 10
             ops.section('ElasticMembranePlateSection', sec_tags[w['t']], E, nu, w['t'], 0.0)
         nh = max(1, math.ceil(L / target_el)); nv = max(1, math.ceil(h / target_el))
         ts = sorted(set([i / nh for i in range(nh + 1)] + list(w['extra'])))
         ts = [t for k, t in enumerate(ts) if k == 0 or t - ts[k - 1] > 0.02 / L] if L > 0 else ts
+        if len(ts) < 2: ts = [0.0, 1.0]   # a sliver panel still gets one element between its two ends
         if ts[-1] < 1.0: ts[-1] = 1.0
         g = [[node_at(np.r_[w['a'] + (w['b'] - w['a']) * t, w['zb'] + h * j / nv]) for t in ts] for j in range(nv + 1)]
         for j in range(nv):
@@ -164,8 +222,6 @@ def analyse(model_path: str, *, connect='as_exported', snap_tol=0.20, target_el=
                 ele_w[tag] = GAMMA_C * w['t'] * L * (ts[i + 1] - ts[i]) * h / nv
         if w['zb'] < 1e-3: wall_base.update(g[0])
         for row in g: support.update(row)
-    ops.geomTransf('Linear', 1, 1.0, 0.0, 0.0)
-    ops.geomTransf('Linear', 2, 0.0, 0.0, 1.0)
     for f in fms:
         p1, p2 = pos(f['start_node']), pos(f['end_node'])
         s = secs[f['section']]; bw, dd = s['width_m'], s['depth_m']
@@ -176,10 +232,14 @@ def analyse(model_path: str, *, connect='as_exported', snap_tol=0.20, target_el=
         J = aa * bb ** 3 * (1 / 3 - 0.21 * bb / aa * (1 - bb ** 4 / (12 * aa ** 4)))
         i1, i2 = node_at(p1), node_at(p2)
         if i1 == i2: continue
-        vert = np.linalg.norm(p2[:2] - p1[:2]) < 1e-3
+        # steeper than 45 deg -> vertical-member transformation (vecxz = X); a column whose ends differ by a few mm
+        # in plan otherwise received vecxz = Z, nearly parallel to its axis, and crashed OpenSees natively
+        vert = abs(float(p2[2] - p1[2])) > np.linalg.norm(p2[:2] - p1[:2])
         tag = 200000 + len(ele_nodes) + 1
         ops.element('elasticBeamColumn', tag, i1, i2, A, E, Gm, J, Iy, Iz, 1 if vert else 2)
         ele_dims[tag] = (bw, dd)
+        if f.get('loads'):
+            ele_fac[tag] = (float(np.linalg.norm(p2 - p1)), f['loads'])
         ele_nodes[tag] = (i1, i2); ele_kind[tag] = f['type']; ele_w[tag] = GAMMA_C * A * float(np.linalg.norm(p2 - p1))
         if f['type'] == 'column': support.update((i1, i2))
 
@@ -202,15 +262,30 @@ def analyse(model_path: str, *, connect='as_exported', snap_tol=0.20, target_el=
     used = {t for en in ele_nodes.values() for t in en}
     for t in [t for t in list(xyz) if t not in used]:
         ops.remove('node', t); xyz.pop(t)
-    support &= set(xyz); wall_base &= set(xyz)
+    support &= set(xyz); wall_base &= set(xyz); gwall_base &= set(ele_nodes)
+    # base force carried by the gravity-wall struts themselves (global end forces at their base node); a
+    # node reaction would also include any wall or column that shares the base node
+    g_base = lambda dof: sum(ops.eleForce(e)[dof - 1] for e in gwall_base)
 
     # ---------------- gravity loads (self-weight to element nodes)
     load = {}
     def add(t, w): load[t] = load.get(t, 0.0) + w
     for e, en in ele_nodes.items():
         for t in en: add(t, ele_w[e] / len(en))
-    W_wall = sum(ele_w[e] for e in ele_nodes if ele_kind[e] == 'wall')
-    W_frame = sum(ele_w[e] for e in ele_nodes if ele_kind[e] != 'wall')
+    # facade infill line loads (facade_walls='infill'): in the gravity case a uniform load on the beam (its total
+    # facade force over the beam length; the overlap is usually the whole beam); in the seismic mass, the
+    # end-joint shares
+    fac_tot, fac_nodal, W_facade = {}, {}, 0.0
+    for e, (Lb, lds) in ele_fac.items():
+        if e not in ele_nodes: continue
+        i1, i2 = ele_nodes[e]
+        for l in lds:
+            F = l['w_kn_m'] * Lb * (l['d2'] - l['d1']); dc = 0.5 * (l['d1'] + l['d2'])
+            fac_tot[e] = fac_tot.get(e, 0.0) + F; W_facade += F
+            fac_nodal[i1] = fac_nodal.get(i1, 0.0) + F * (1 - dc); fac_nodal[i2] = fac_nodal.get(i2, 0.0) + F * dc
+    out['W_facade_kN'] = W_facade
+    W_wall = sum(ele_w[e] for e in ele_nodes if ele_kind[e] in ('wall', 'gwall'))
+    W_frame = sum(ele_w[e] for e in ele_nodes if ele_kind[e] not in ('wall', 'gwall'))
     base = [t for t, p in xyz.items() if p[2] < 1e-3]
     for t in base: ops.fix(t, 1, 1, 1, 1, 1, 1)
 
@@ -230,6 +305,7 @@ def analyse(model_path: str, *, connect='as_exported', snap_tol=0.20, target_el=
             if abs(p1[2] - p2[2]) < 1e-3 and np.linalg.norm(p2[:2] - p1[:2]) > 1e-3:
                 beams_at.setdefault(round(float(p1[2]), 3), []).append((e, p1[:2], p2[:2]))
     self_load = dict(load)
+    for t, w in fac_nodal.items(): self_load[t] = self_load.get(t, 0.0) + w   # facade mass
     for z in levels:
         lvl = [t for t, p in xyz.items() if abs(p[2] - z) < 1e-3]
         polys = slabs.get(z, [])
@@ -281,8 +357,9 @@ def analyse(model_path: str, *, connect='as_exported', snap_tol=0.20, target_el=
                 for k in idx: add(sup_l[k], q)
             W_slab += q_grav * A
     out.update(n_nodes=len(xyz), n_shell=sum(1 for e in ele_nodes if ele_kind[e] == 'wall'),
-               n_frame=sum(1 for e in ele_nodes if ele_kind[e] != 'wall'), n_dof=6 * len(xyz), H=H,
-               n_stories=len(levels), floor_area_m2=A_floor, W_gravity_kN=W_wall + W_frame + W_slab)
+               n_gwall_struts=sum(1 for e in ele_nodes if ele_kind[e] == 'gwall'),
+               n_frame=sum(1 for e in ele_nodes if ele_kind[e] not in ('wall', 'gwall')), n_dof=6 * len(xyz), H=H,
+               n_stories=len(levels), floor_area_m2=A_floor, W_gravity_kN=W_wall + W_frame + W_slab + W_facade)
     out['W_seismic_kN'] = sum(smass.values()) * G_ACC
 
     def _setup():
@@ -299,6 +376,9 @@ def analyse(model_path: str, *, connect='as_exported', snap_tol=0.20, target_el=
     for e, wtot in beam_load.items():
         en = ele_nodes[e]; Lb = float(np.linalg.norm(xyz[en[1]][:2] - xyz[en[0]][:2]))
         ops.eleLoad('-ele', e, '-type', '-beamUniform', 0.0, -wtot / Lb); applied += wtot
+    for e, wtot in fac_tot.items():
+        en = ele_nodes[e]; Lb = float(np.linalg.norm(xyz[en[1]] - xyz[en[0]]))
+        ops.eleLoad('-ele', e, '-type', '-beamUniform', 0.0, -wtot / Lb); applied += wtot
     out['slab_share_on_beams'] = sum(beam_load.values()) / max(W_slab, 1e-9)
     ops.integrator('LoadControl', 1.0); ops.analysis('Static')
     out['gravity_ok'] = ops.analyze(1) == 0
@@ -312,7 +392,8 @@ def analyse(model_path: str, *, connect='as_exported', snap_tol=0.20, target_el=
         out['max_uz_mm'] = float(uz_all.max()); out['n_uz_gt25mm'] = int((uz_all > 25).sum())
         # beam mid-span deflection under the slab line load (simply-supported bound on the span term)
         mids, ratios = [], []
-        for e, wtot in beam_load.items():
+        for e in set(beam_load) | set(fac_tot):
+            wtot = beam_load.get(e, 0.0) + fac_tot.get(e, 0.0)   # slab share + facade infill
             en = ele_nodes[e]; Lb = float(np.linalg.norm(xyz[en[1]][:2] - xyz[en[0]][:2]))
             bw_, dd_ = ele_dims[e]; Ib = bw_ * dd_ ** 3 / 12
             dm = -500 * (ops.nodeDisp(en[0], 3) + ops.nodeDisp(en[1], 3)) + 1000 * 5 * (wtot / Lb) * Lb ** 4 / (384 * E * Ib)
@@ -320,6 +401,7 @@ def analyse(model_path: str, *, connect='as_exported', snap_tol=0.20, target_el=
         out['max_beam_mid_mm'] = float(max(mids)) if mids else 0.0
         out['min_span_over_defl'] = float(min(ratios)) if ratios else float('nan')
         out['wall_share_gravity'] = sum(ops.nodeReaction(t, 3) for t in wall_base) / Rz
+        out['gwall_share_gravity'] = g_base(3) / Rz
         tags = list(xyz); worst = np.argsort(-uz_all)[:5]
         inc = {}
         for e, en in ele_nodes.items():
@@ -369,6 +451,7 @@ def analyse(model_path: str, *, connect='as_exported', snap_tol=0.20, target_el=
             ops.reactions()
             V = -sum(ops.nodeReaction(t, dof) for t in base)
             out[f'wall_shear_share_{d}'] = -sum(ops.nodeReaction(t, dof) for t in wall_base) / V
+            out[f'gwall_shear_share_{d}'] = -g_base(dof) / V
             zr = max(masters); u_c = ops.nodeDisp(masters[zr], dof)
             roof = [t for t, p in xyz.items() if abs(p[2] - zr) < 1e-3]
             u_max = max(abs(ops.nodeDisp(t, dof)) for t in roof)

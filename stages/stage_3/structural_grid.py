@@ -87,6 +87,14 @@ class GridResult:
     columns: list = field(default_factory=list)  # list[ColumnPoint]
     candidates: list = field(default_factory=list)  # all grid pts inside footprint
     hull: np.ndarray | None = None
+    # Actual building footprint (list of CCW polygons); when set it replaces the convex hull in every
+    # inside test, so no column, span point or beam is placed in a re-entrant corner or between blocks.
+    footprint: list | None = None
+
+    def inside(self, pt, tol: float = 0.05) -> bool:
+        if self.footprint:
+            return point_in_footprint(pt, self.footprint, tol=tol)
+        return point_in_hull(pt, self.hull, tol=tol)
 
 
 # =============================================================================
@@ -256,6 +264,24 @@ def point_in_hull(pt, hull_pts: np.ndarray, *, tol: float = 0.05) -> bool:
     return True
 
 
+def point_in_footprint(pt, polys, *, tol: float = 0.05) -> bool:
+    """True if pt lies inside any footprint polygon (any shape) or within tol of its boundary."""
+    from matplotlib.path import Path
+    p = np.asarray(pt, float)
+    for poly in polys:
+        P = np.asarray(poly, float)
+        if len(P) < 3:
+            continue
+        if Path(P).contains_point(p):
+            return True
+        a, b = P, np.roll(P, -1, axis=0)
+        ab = b - a
+        t = np.clip(((p - a) * ab).sum(1) / np.maximum((ab * ab).sum(1), 1e-12), 0.0, 1.0)
+        if float(np.min(np.linalg.norm(a + t[:, None] * ab - p, axis=1))) <= tol:
+            return True
+    return False
+
+
 def dist_point_to_segment(pt, s: Segment) -> float:
     ab = s.p2 - s.p1
     denom = float(np.dot(ab, ab))
@@ -280,6 +306,18 @@ def is_supported(pt, segments: list[Segment], *, tol: float = 0.35,
 # 5. Column placement
 # =============================================================================
 
+# Named parameter sets for place_columns().
+#   dense  : the published configuration.  Axes from every wall cluster backed by >= 1.5 m of wall and
+#            >= 1.8 m apart, columns de-duplicated within 0.6 m.  In partition-rich plans this yields axes
+#            about a metre apart.
+#   coarse : a structural grid.  Only clusters backed by >= 2.0 m of wall and >= 3.0 m apart become axes
+#            (the dominant, longest-backed cluster wins), virtual axes keep spans <= max_span, and columns
+#            are de-duplicated within 1.5 m.  This gives the 3-6 m module of residential RC framing.
+GRID_PRESETS = {
+    "dense": dict(min_axis_len=1.5, min_axis_spacing=1.8, min_col_spacing=0.60),
+    "coarse": dict(min_axis_len=2.0, min_axis_spacing=3.0, min_col_spacing=1.50),
+}
+
 def place_columns(segments: list[Segment], *,
                   axis_tol: float = 0.30,
                   min_axis_len: float = 1.5,
@@ -288,7 +326,9 @@ def place_columns(segments: list[Segment], *,
                   support_tol: float = 0.35,
                   min_col_spacing: float = 0.60,
                   sw_only_support: bool = True,
-                  pier_end_columns: bool = True) -> GridResult:
+                  pier_end_columns: bool = True,
+                  footprint: list | None = None,
+                  extra_supports: list | None = None) -> GridResult:
     """
     Engineering-rule column placement on the structural grid.
 
@@ -301,6 +341,9 @@ def place_columns(segments: list[Segment], *,
          max_span get intermediate columns
       6. de-duplicate within min_col_spacing
 
+    extra_supports: further vertical-support segments that are not shear walls (gravity facade walls kept
+    by the exporter); they support grid points and span gaps but do not define axes.
+
     Returns GridResult (axes, columns with reasons, candidate points, hull).
     """
     res = GridResult()
@@ -308,6 +351,7 @@ def place_columns(segments: list[Segment], *,
         return res
 
     res.hull = footprint_hull(segments)
+    res.footprint = footprint
     ax_x, ax_y = detect_axes(segments, axis_tol=axis_tol,
                              min_axis_len=min_axis_len,
                              min_axis_spacing=min_axis_spacing)
@@ -316,7 +360,7 @@ def place_columns(segments: list[Segment], *,
     res.axes_x, res.axes_y = ax_x, ax_y
 
     sw_segs = [s for s in segments if s.is_sw] if sw_only_support else segments
-    support_segs = sw_segs if sw_segs else segments  # fallback: any wall
+    support_segs = (sw_segs if sw_segs else segments) + list(extra_supports or [])  # fallback: any wall
 
     cols: list[ColumnPoint] = []
 
@@ -329,7 +373,7 @@ def place_columns(segments: list[Segment], *,
             if not (ax.lo - slack <= pt[1] <= ax.hi + slack and
                     ay.lo - slack <= pt[0] <= ay.hi + slack):
                 continue
-            if not point_in_hull(pt, res.hull, tol=0.10):
+            if not res.inside(pt, tol=0.10):
                 continue
             res.candidates.append((float(pt[0]), float(pt[1])))
             if not is_supported(pt, support_segs, tol=support_tol,
@@ -351,7 +395,7 @@ def place_columns(segments: list[Segment], *,
     support_pts = [c.xy() for c in cols]
     for s in support_segs:
         support_pts.extend(_sample_segment(s, step=0.5))
-    span_cols = _fill_span_gaps(ax_x, ax_y, support_pts, res.hull,
+    span_cols = _fill_span_gaps(ax_x, ax_y, support_pts, res,
                                 max_span=max_span)
     cols.extend(span_cols)
 
@@ -366,12 +410,40 @@ def place_columns(segments: list[Segment], *,
     return res
 
 
+def select_columns(res: GridResult, segments: list[Segment], proposals, *,
+                   snap: float = 1.0, max_span: float = 6.0,
+                   min_col_spacing: float = 1.5,
+                   sw_only_support: bool = True,
+                   extra_supports: list | None = None) -> list[ColumnPoint]:
+    """Let an external proposal set (GNN column predictions) choose among the rule candidates.
+
+    The candidates are the unsupported grid intersections that place_columns() marked "grid".  A candidate
+    is kept, and relabelled "gnn", when a proposal lies within `snap` of it; the others are dropped.
+    Span enforcement is then recomputed from the kept columns and the shear walls, so the network decides
+    where columns go and the span rule still guarantees that no support gap along an axis exceeds max_span.
+    Proposals farther than `snap` from every candidate are ignored: columns can only sit on the grid.
+    """
+    grid_cols = [c for c in res.columns if c.reason == "grid"]
+    P = np.asarray(list(proposals), float).reshape(-1, 2)
+    kept: list[ColumnPoint] = []
+    for c in grid_cols:
+        if len(P) and float(np.min(np.linalg.norm(P - c.xy(), axis=1))) <= snap:
+            kept.append(ColumnPoint(c.x, c.y, "gnn", c.size_m))
+    sw_segs = [s for s in segments if s.is_sw] if sw_only_support else segments
+    support_segs = (sw_segs if sw_segs else segments) + list(extra_supports or [])
+    support_pts = [c.xy() for c in kept]
+    for s in support_segs:
+        support_pts.extend(_sample_segment(s, step=0.5))
+    span_cols = _fill_span_gaps(res.axes_x, res.axes_y, support_pts, res, max_span=max_span)
+    return _dedup_columns(kept + span_cols, min_col_spacing)
+
+
 def _sample_segment(s: Segment, step: float = 0.5) -> list[np.ndarray]:
     n = max(2, int(s.length / step) + 1)
     return [s.p1 + t * (s.p2 - s.p1) for t in np.linspace(0, 1, n)]
 
 
-def _fill_span_gaps(ax_x, ax_y, support_pts, hull, *,
+def _fill_span_gaps(ax_x, ax_y, support_pts, res: GridResult, *,
                     max_span: float, band: float = 0.40) -> list[ColumnPoint]:
     """
     For every axis, project nearby supports onto the axis line; where two
@@ -401,15 +473,15 @@ def _fill_span_gaps(ax_x, ax_y, support_pts, hull, *,
                     pt = np.zeros(2)
                     pt[const_i] = ax.offset
                     pt[run_i] = v
-                    if point_in_hull(pt, hull, tol=0.10):
+                    if res.inside(pt, tol=0.10):
                         out.append(ColumnPoint(float(pt[0]), float(pt[1]),
                                                "span"))
     return out
 
 
 def _dedup_columns(cols: list[ColumnPoint], min_spacing: float) -> list[ColumnPoint]:
-    # priority: grid > span > pier_end (grid columns are the "real" ones)
-    prio = {"grid": 0, "span": 1, "pier_end": 2}
+    # priority: grid / gnn > span > pier_end (grid columns are the "real" ones)
+    prio = {"grid": 0, "gnn": 0, "span": 1, "pier_end": 2}
     cols = sorted(cols, key=lambda c: prio.get(c.reason, 9))
     kept: list[ColumnPoint] = []
     for c in cols:
@@ -465,7 +537,8 @@ def size_all_columns(result: GridResult, n_stories: int, *,
 
 def beam_lines(result: GridResult, segments: list[Segment], *,
                support_tol: float = 0.40,
-               min_beam_len: float = 0.80) -> list[tuple]:
+               min_beam_len: float = 0.80,
+               extra_supports: list | None = None) -> list[tuple]:
     """
     Beam spans along grid axes between consecutive vertical supports
     (columns or walls crossing the axis).  Returns [((x1,y1),(x2,y2)), ...].
@@ -474,9 +547,8 @@ def beam_lines(result: GridResult, segments: list[Segment], *,
     INTERIOR load paths that were previously missing.
     """
     supports = [c.xy() for c in result.columns]
-    for s in segments:
-        if s.is_sw:
-            supports.extend(_sample_segment(s, step=0.5))
+    for s in [s for s in segments if s.is_sw] + list(extra_supports or []):
+        supports.extend(_sample_segment(s, step=0.5))
     if not supports:
         return []
     sp = np.vstack(supports)
@@ -497,6 +569,10 @@ def beam_lines(result: GridResult, segments: list[Segment], *,
                 p1, p2 = np.zeros(2), np.zeros(2)
                 p1[const_i] = p2[const_i] = ax.offset
                 p1[run_i], p2[run_i] = a, b
+                # with an actual footprint, no beam may cross a re-entrant corner or the gap between blocks
+                if result.footprint and not all(
+                        result.inside(p1 + t * (p2 - p1), tol=0.30) for t in (0.25, 0.5, 0.75)):
+                    continue
                 out.append(((float(p1[0]), float(p1[1])),
                             (float(p2[0]), float(p2[1]))))
     return out

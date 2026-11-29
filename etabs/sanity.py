@@ -348,15 +348,16 @@ def check_beam_support(model, nodes, *, tol=0.20):
 
 def check_slab_span(model, nodes, *, max_span=6.0, grid=0.5):
     """Max clear distance from any slab interior point to a vertical support."""
-    slab_pts = []
+    polys = []          # one outline per storey-1 slab (a footprint may have several blocks)
     for sl in model.get("slabs", []):
         if sl.get("story") == 0:
-            slab_pts += [nodes[i][:2] for i in sl.get("nodes", [])
-                         if i in nodes]
-    if len(slab_pts) < 3:
+            P = [nodes[i][:2] for i in sl.get("nodes", []) if i in nodes]
+            if len(P) >= 3:
+                polys.append(np.vstack(P))
+    if not polys:
         return dict(name="slab_span", status=WARN, value=None,
                     detail="no slab found")
-    poly = np.vstack(slab_pts)
+    poly = np.vstack(polys)
 
     supports = [np.asarray(c) for c in _columns_xy(model, nodes, 0)]
     for p1, p2, _t in _story_panels(model, nodes, 0, sw_only=False):
@@ -370,14 +371,14 @@ def check_slab_span(model, nodes, *, max_span=6.0, grid=0.5):
 
     lo, hi = poly.min(axis=0), poly.max(axis=0)
     from matplotlib.path import Path as _MplPath
-    hullp = _MplPath(poly)
+    paths = [_MplPath(p) for p in polys]
 
     worst = 0.0
     xs = np.arange(lo[0], hi[0] + grid, grid)
     ys = np.arange(lo[1], hi[1] + grid, grid)
     for x in xs:
         for y in ys:
-            if not hullp.contains_point((x, y)):
+            if not any(pp.contains_point((x, y)) for pp in paths):
                 continue
             d = float(np.min(np.linalg.norm(sup - np.array([x, y]), axis=1)))
             worst = max(worst, d)
