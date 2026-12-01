@@ -714,7 +714,9 @@ class ShearWallSelector:
     def __init__(self, *, min_len_m: float = 1.0, long_frac: float = 0.4,
                  min_per_dir: int = 2, ext_tol_m: float = 0.35,
                  gnn_prior: float = 0.50, max_ecc_frac: float = 0.10,
-                 target_sw_ratio: float = 0.02, sw_min_t: float = 0.15):
+                 target_sw_ratio: float = 0.02, sw_min_t: float = 0.15,
+                 selection: str = "budget", partition_max_t: float = 0.125,
+                 sw_cap_t: float = 0.25, max_overshoot: float = 1.3, cap_anchors: bool = True):
         # gnn_prior 0.50: since the v2 checkpoint the gnn_score is a
         # CALIBRATED SW probability (dedicated logit), not the old inflated
         # mean-ratio score -- 0.25 would admit nearly everything.
@@ -734,8 +736,26 @@ class ShearWallSelector:
         # plan (~7% ratio, wildly over-designed).
         self.target_sw_ratio = target_sw_ratio
         self.sw_min_t = sw_min_t
+        # selection "budget" (revision, default): walls drawn thinner than partition_max_t are partitions and never
+        # shear walls; the budget is the convex-hull plan area x target_sw_ratio per direction, counted at the
+        # structural thickness (engineering thickness, at most sw_cap_t); the side anchors that the stability rules
+        # need are picked first and count against it; eccentricity balancing may exceed it by max_overshoot at most.
+        # "legacy" is the submitted selector: bounding-box area, budget checked only before each longest-first pick,
+        # stability and balancing piers added on top of it.
+        if selection not in ("budget", "legacy"):
+            raise ValueError(f"unknown shear-wall selection {selection!r}")
+        self.selection = selection
+        self.partition_max_t = partition_max_t
+        self.sw_cap_t = sw_cap_t
+        self.max_overshoot = max_overshoot
+        # anchor cap: the two anchors of a direction may not by themselves exceed the budget; if they do, both are
+        # shortened by the same factor (each to at least min_len and longer than 4 b_w), measured from the wall's end
+        # at the building corner. The rest of the wall stays an ordinary (non-shear) wall.
+        self.cap_anchors = cap_anchors
 
     def select(self, floor: dict, epreds: dict) -> dict:
+        if self.selection == "budget":
+            return self._select_budget(floor, epreds)
         rects = self._collect(floor)
         if not rects:
             return dict(sw_rect_ids=set(), thickness={}, n_candidates=0,
@@ -906,6 +926,218 @@ class ShearWallSelector:
             n_exterior=sum(1 for g in selected_runs.values() if g["ext"]),
             eccentricity_m=round(ecc, 3), rect_pier=rect_pier)
 
+    def _t_struct(self, t):
+        return min(engineering_thickness(t, True), self.sw_cap_t)
+
+    def _select_budget(self, floor: dict, epreds: dict) -> dict:
+        """Budgeted selection (see __init__). Returns the same dict as the legacy select()."""
+        rects_all = self._collect(floor)
+        rects = [r for r in rects_all if r["t"] >= self.partition_max_t]
+        empty = dict(sw_rect_ids=set(), thickness={}, n_candidates=0, n_x=0, n_y=0, n_exterior=0,
+                     eccentricity_m=0.0, rect_pier={}, budget={})
+        if not rects:
+            return empty
+        self._mark_exterior(rects_all)
+        for r in rects_all:
+            r["gnn"] = float(epreds.get(r["id"], {}).get("gnn_score", 0.0))
+        all_pts = np.vstack([np.vstack([r["p1"], r["p2"]]) for r in rects_all])
+        try:
+            from scipy.spatial import ConvexHull
+            plan_area = float(ConvexHull(all_pts).volume)
+        except Exception:
+            sz = np.maximum(all_pts.max(axis=0) - all_pts.min(axis=0), 1e-6)
+            plan_area = float(sz[0] * sz[1])
+        plan_lo, plan_hi = all_pts.min(axis=0), all_pts.max(axis=0)
+        plan_size = np.maximum(plan_hi - plan_lo, 1e-6)
+        plan_mid = (plan_lo + plan_hi) / 2.0
+        # a pier with l_w <= 4 b_w is a column (EN 1998-1 5.1.2; the exporter models it as one), not a shear wall
+        is_wall = lambda g: g["len"] > 4.0 * engineering_thickness(g["t"], True)  # noqa: E731
+        runs = [g for g in self._group_runs(rects) if is_wall(g)]
+        cand = [g for g in runs if g["len"] >= self.min_len]
+        # partition runs: a last resort when one side of the plan has no other wall in a direction
+        part_all = self._group_runs([r for r in rects_all if r["t"] < self.partition_max_t])
+        for g in part_all:
+            g["run"] += 100000
+        part_all = [g for g in part_all if is_wall(g)]
+        part = [g for g in part_all if g["len"] >= self.min_len]
+        n_promoted = 0
+        area = lambda g: self._t_struct(g["t"]) * g["len"]  # noqa: E731
+        budget = self.target_sw_ratio * plan_area
+        selected_runs, used, info = {}, {}, {}
+        extent, n_trimmed = {}, 0
+        for orient in ("H", "V"):
+            dc = [g for g in cand if g["orient"] == orient] or [g for g in part if g["orient"] == orient]
+            used[orient] = 0.0
+            if not dc and not any(g["orient"] == orient and g["len"] >= 1.0 for g in runs + part_all):
+                continue
+            ax = 1 if orient == "H" else 0
+            l_max = max((g["len"] for g in dc), default=0.0)
+            thr = max(self.min_len, self.long_frac * l_max)
+            eligible = [g for g in dc if g["len"] >= thr or g["gnn"] >= self.gnn_prior]
+            pick = []
+
+            def _ecc(gs):
+                # stiffness eccentricity of this direction's piers (k ~ t L^3), fraction of the plan dimension
+                k = np.array([max(g["t"], 0.05) * g["len"] ** 3 for g in gs])
+                return abs(float(np.average([g["c"][ax] for g in gs], weights=k)) - plan_mid[ax]) / plan_size[ax]
+
+            # anchors: one pier on each side of the plan centre (two lateral lines, both sides). Among the pairs whose
+            # stiffness eccentricity is within max_ecc_frac (or within 2% of the smallest, if none is), the one with
+            # the largest torsional stiffness about the plan centre (sum k d^2, k ~ t L^3)
+            def _side(gs, side):
+                return [g for g in gs if np.sign(g["c"][ax] - plan_mid[ax]) == side]
+
+            part_o = [g for g in part if g["orient"] == orient]
+            # shorter walls (1.0 m up to min_len), considered only when the candidates give no two distinct lines
+            short_o = [g for g in runs + part_all if g["orient"] == orient and 1.0 <= g["len"] < self.min_len]
+            tiers = [None, dc, dc + part_o, dc + part_o + short_o]
+            # per side: the eligible piers, else all candidate piers, else partitions
+            pools = [_side(eligible, s_) or _side(dc, s_) or _side(part_o, s_) for s_ in (-1, 1)]
+            if pools[0] and pools[1]:
+                # two distinct lateral lines: at least 0.5 m apart (the coherence check merges lines within 0.4 m).
+                # If no pair of these is, widen to all candidate piers, then to partitions as well
+                pairs = []
+                for tier in tiers:
+                    pl = pools if tier is None else [_side(tier, s_) for s_ in (-1, 1)]
+                    pairs = [(a, b) for a in pl[0] for b in pl[1] if abs(a["c"][ax] - b["c"][ax]) >= 0.5]
+                    if pairs:
+                        break
+            else:
+                pairs = []
+            if not pairs:
+                # no pair across the centre: still two distinct lines, 0.5 m apart, on one side
+                for tier in tiers[1:]:
+                    pairs = [(a, b) for k, a in enumerate(tier) for b in tier[k + 1:]
+                             if abs(a["c"][ax] - b["c"][ax]) >= 0.5]
+                    if pairs:
+                        break
+            if not pairs and pools[0] and pools[1]:
+                pairs = [(a, b) for a in pools[0] for b in pools[1]]
+            if pairs:
+                e_min = min(_ecc([a, b]) for a, b in pairs)
+                lim = max(self.max_ecc_frac, e_min + 0.02)
+                a, b = max((pr for pr in pairs if _ecc(list(pr)) <= lim + 1e-9),
+                           key=lambda pr: sum(max(g["t"], 0.05) * g["len"] ** 3 * (g["c"][ax] - plan_mid[ax]) ** 2
+                                              for g in pr))
+                if self.cap_anchors and area(a) + area(b) > budget:
+                    # both shortened by the same factor: their stiffness ratio (k ~ t L^3), and so the eccentricity
+                    # the pair was chosen for, is kept
+                    scale = budget / (area(a) + area(b))
+                    trimmed = []
+                    for g in (a, b):
+                        lg = max(scale * g["len"], self.min_len, 4.0 * engineering_thickness(g["t"], True) + 0.01)
+                        g2 = self._trim_run(g, lg, plan_mid, extent) if g["len"] > lg + 0.05 else g
+                        n_trimmed += g2 is not g
+                        trimmed.append(g2)
+                    a, b = trimmed
+                pick += [a, b]
+            else:
+                pick += [max(pl, key=lambda g: g["len"]) for pl in pools if pl] or                         [max(dc + short_o, key=lambda g: g["len"])]
+            # fill longest first while the budget is not reached; a pier that would push the stiffness eccentricity
+            # above max_ecc_frac (or above its current value, if that is already higher) is passed over
+            rest = sorted((g for g in eligible if all(g["run"] != x["run"] for x in pick)), key=lambda g: -g["len"])
+            while rest and (sum(area(x) for x in pick) < budget or len(pick) < self.min_per_dir):
+                lim = max(self.max_ecc_frac, _ecc(pick) if pick else 0.0)
+                g = next((g for g in rest if _ecc(pick + [g]) <= lim + 1e-9), None)
+                if g is None:
+                    g = min(rest, key=lambda g: (_ecc(pick + [g]), -g["len"]))
+                pick.append(g)
+                rest.remove(g)
+            if len(pick) < self.min_per_dir:
+                for g in sorted(dc, key=lambda g: -g["len"]):
+                    if len(pick) >= self.min_per_dir:
+                        break
+                    if all(g["run"] != x["run"] for x in pick):
+                        pick.append(g)
+            for g in pick:
+                selected_runs[g["run"]] = g
+                n_promoted += g["run"] >= 100000
+            used[orient] = sum(area(g) for g in pick)
+
+        # eccentricity balancing as in the legacy selector, within max_overshoot x budget per direction
+        def _stiff_ecc():
+            out = {}
+            for orient, ax in (("H", 1), ("V", 0)):
+                sv = [g for g in selected_runs.values() if g["orient"] == orient]
+                if not sv:
+                    continue
+                k = np.array([max(g["t"], 0.05) * g["len"] ** 3 for g in sv])
+                pos = np.array([g["c"][ax] for g in sv])
+                out[ax] = ((float(np.average(pos, weights=k)) - plan_mid[ax]) / plan_size[ax], orient)
+            return out
+
+        n_balanced, residual = 0, None
+        for _ in range(6):
+            ecc = _stiff_ecc()
+            if not ecc:
+                break
+            ax, (frac, orient) = max(ecc.items(), key=lambda kv: abs(kv[1][0]))
+            residual = frac
+            if abs(frac) <= self.max_ecc_frac:
+                break
+            weak = -np.sign(frac)
+            # balancing may exceed the budget (stability before economy), up to max_overshoot x budget, and up to
+            # twice the budget while the eccentricity is above twice max_ecc_frac
+            cap = (2.0 if abs(frac) > 2 * self.max_ecc_frac else self.max_overshoot) * budget
+            room = cap - used[orient]
+            cands = [g for g in runs if g["run"] not in selected_runs and g["orient"] == orient
+                     and g["len"] >= 1.0 and np.sign(g["c"][ax] - plan_mid[ax]) == weak and area(g) <= room]
+            if not cands:
+                break
+            g = max(cands, key=lambda g: g["len"])
+            selected_runs[g["run"]] = g
+            used[orient] += area(g)
+            n_balanced += 1
+        info = dict(plan_area_m2=round(plan_area, 2), target=self.target_sw_ratio,
+                    ratio_x=round(used.get("H", 0.0) / plan_area, 4), ratio_y=round(used.get("V", 0.0) / plan_area, 4),
+                    n_partitions=len(rects_all) - len(rects), n_partitions_promoted=int(n_promoted),
+                    n_balanced=n_balanced,
+                    residual_ecc=None if residual is None else round(float(residual), 4),
+                    anchor_cap=self.cap_anchors, n_anchors_trimmed=int(n_trimmed))
+        logger.info("  SW budget: plan %.1f m2, target %.2f%%, X %.2f%%, Y %.2f%%, %d partition rect(s) excluded, "
+                    "%d balancing pier(s)", plan_area, 100 * self.target_sw_ratio, 100 * info["ratio_x"],
+                    100 * info["ratio_y"], info["n_partitions"], n_balanced)
+        selected = {r["id"]: r for g in selected_runs.values() for r in g["members"]}
+        rect_pier = {r["id"]: (g["run"], round(g["len"], 4)) for g in selected_runs.values() for r in g["members"]}
+        if selected_runs:
+            sv = list(selected_runs.values())
+            plan_c = np.mean([r["c"] for r in rects], axis=0)
+            ecc_m = float(np.linalg.norm(np.average(np.vstack([g["c"] for g in sv]), axis=0,
+                                                    weights=np.array([g["len"] for g in sv])) - plan_c))
+        else:
+            ecc_m = 0.0
+        return dict(sw_rect_ids=set(selected), thickness={rid: engineering_thickness(r["t"], True)
+                                                          for rid, r in selected.items()},
+                    n_candidates=len(cand), n_x=sum(1 for g in selected_runs.values() if g["orient"] == "H"),
+                    n_y=sum(1 for g in selected_runs.values() if g["orient"] == "V"),
+                    n_exterior=sum(1 for g in selected_runs.values() if g["ext"]),
+                    eccentricity_m=round(ecc_m, 3), rect_pier=rect_pier, budget=info,
+                    sw_extent={rid: e for rid, e in extent.items() if rid in selected})
+
+    @staticmethod
+    def _trim_run(g, length, plan_mid, extent):
+        """A copy of pier run g shortened to `length` along its axis, from its end at the building corner (the end
+        farther from the plan centre along the wall; the upper end on a tie). Member rects outside the kept stretch
+        are dropped; a rect cut by it records the kept part as fractions (f0, f1) of p1 -> p2 in `extent`."""
+        ax = 0 if g["orient"] == "H" else 1
+        lo = min(min(m["p1"][ax], m["p2"][ax]) for m in g["members"])
+        hi = max(max(m["p1"][ax], m["p2"][ax]) for m in g["members"])
+        s0, s1 = (hi - length, hi) if abs(hi - plan_mid[ax]) >= abs(lo - plan_mid[ax]) else (lo, lo + length)
+        members = []
+        for m in g["members"]:
+            a_, b_ = m["p1"][ax], m["p2"][ax]
+            m_lo, m_hi = min(a_, b_), max(a_, b_)
+            o0, o1 = max(m_lo, s0), min(m_hi, s1)
+            if o1 - o0 < 0.01:
+                continue
+            members.append(m)
+            if o0 > m_lo + 1e-6 or o1 < m_hi - 1e-6:
+                f = sorted(((o0 - a_) / (b_ - a_), (o1 - a_) / (b_ - a_)))
+                extent[m["id"]] = (round(f[0], 6), round(f[1], 6))
+        c = np.array(g["c"], float).copy()
+        c[ax] = (s0 + s1) / 2.0
+        return dict(g, members=members, len=float(length), c=c, trimmed=True)
+
     def _group_runs(self, rects, *, align_tol_m: float = 0.15,
                     gap_tol_m: float = 0.10):
         """
@@ -1018,7 +1250,7 @@ class StructuralEnrichmentPipeline:
     def __init__(self, *, sw_threshold=0.05,
                  seismic_zone=2, soil_type=2, proximity_tol=0.10,
                  sw_min_len_m=1.5, sw_long_len_m=2.0, sw_gnn_prior=0.50,
-                 sw_target_ratio=0.02):
+                 sw_target_ratio=None, sw_selection="budget", sw_partition_max_t=0.125, sw_cap_anchors=True):
         self.sw_thresh = sw_threshold
         self.sz = seismic_zone
         self.st = soil_type
@@ -1026,7 +1258,12 @@ class StructuralEnrichmentPipeline:
         self.sw_min_len = sw_min_len_m
         self.sw_long_len = sw_long_len_m
         self.sw_gnn_prior = sw_gnn_prior
-        self.sw_target_ratio = sw_target_ratio
+        # per-direction shear-wall area target: 1% of the plan area for the budget selection (revision), 2% for the
+        # legacy selection (submitted models)
+        self.sw_target_ratio = sw_target_ratio if sw_target_ratio is not None else             (0.02 if sw_selection == "legacy" else 0.01)
+        self.sw_selection = sw_selection
+        self.sw_partition_max_t = sw_partition_max_t
+        self.sw_cap_anchors = sw_cap_anchors
         self.gnn = GNNEP4() if HAS_TORCH else None
         self.rene = RENERegressor() if HAS_TORCH else None
         self.rene_loaded = False   # the RENE regressor is garbage until trained
@@ -1156,7 +1393,10 @@ class StructuralEnrichmentPipeline:
         # -- C: ENGINEERING-RULE shear-wall selection (GNN = soft prior) --
         selector = ShearWallSelector(min_len_m=self.sw_min_len,
                                      gnn_prior=self.sw_gnn_prior,
-                                     target_sw_ratio=self.sw_target_ratio)
+                                     target_sw_ratio=self.sw_target_ratio,
+                                     selection=self.sw_selection,
+                                     partition_max_t=self.sw_partition_max_t,
+                                     cap_anchors=self.sw_cap_anchors)
         sel = selector.select(floor, epreds)
         sw_ids = sel["sw_rect_ids"]
         rect_pier = sel.get("rect_pier", {})
@@ -1170,7 +1410,10 @@ class StructuralEnrichmentPipeline:
                     sel["n_exterior"], sel["eccentricity_m"])
 
         enriched = self._merge(floor, epreds, rene_rects, sw_ids,
-                               sel["thickness"], rect_pier)
+                               sel["thickness"], rect_pier, sel.get("sw_extent"))
+        enriched["sw_selection"] = dict(mode=self.sw_selection, target_ratio=self.sw_target_ratio,
+                                        partition_max_t=self.sw_partition_max_t if self.sw_selection == "budget" else None,
+                                        **(sel.get("budget") or {}))
 
         # -- D: column layout -----------------------------------------------
         # GNN-predicted columns (multi model) are written to the enriched
@@ -1189,7 +1432,7 @@ class StructuralEnrichmentPipeline:
                     multi_input=mi)
 
     def _merge(self, floor, epreds, rene_rects, sw_ids=None, sw_thickness=None,
-               rect_pier=None):
+               rect_pier=None, sw_extent=None):
         sw_ids = sw_ids or set()
         sw_thickness = sw_thickness or {}
         rect_pier = rect_pier or {}
@@ -1203,6 +1446,9 @@ class StructuralEnrichmentPipeline:
                 r["is_shear_wall"] = is_sw
                 if rid in rect_pier:
                     r["pier_id"], r["pier_len_m"] = rect_pier[rid]
+                if sw_extent and rid in sw_extent:
+                    # only this stretch of the rect (fractions of p1 -> p2) is a shear wall (anchor cap)
+                    r["sw_extent"] = list(sw_extent[rid])
                 r["sw_ratio"] = round((ep.get("sw_ratio_left", 0.0)
                                        + ep.get("sw_ratio_right", 0.0)) / 2, 4)
                 # Engineering thickness: trained RENE if available, else rules.
@@ -1619,10 +1865,18 @@ def main():
                     help="Path to trained weights (multi-task gnn_multi1.pt "
                          "preferred if present, then gnn_multi.pt, else legacy "
                          "gnn_ep4.pt)")
-    ap.add_argument("--sw-target-ratio", type=float, default=0.02,
-                    help="Target SW area ratio per direction (sum t*L / plan "
-                         "area). 0.02 = standard low-rise practice; raise "
-                         "for taller buildings")
+    ap.add_argument("--sw-target-ratio", type=float, default=None,
+                    help="Target SW area ratio per direction (sum t*L / plan area). Default 0.01 with the budget "
+                         "selection, 0.02 with --sw-selection legacy (the submitted models)")
+    ap.add_argument("--sw-selection", choices=("budget", "legacy"), default="budget",
+                    help="budget (default): partitions (drawn thinner than --sw-partition-max-t) are never shear "
+                         "walls, and the per-direction budget is on the convex-hull area at the structural thickness, "
+                         "stability anchors included; legacy: the submitted selector")
+    ap.add_argument("--sw-partition-max-t", type=float, default=0.125,
+                    help="Walls drawn thinner than this (m) are partitions, not shear walls (budget selection)")
+    ap.add_argument("--sw-no-anchor-cap", action="store_true",
+                    help="Budget selection: let the two anchor walls per direction exceed the budget at full length "
+                         "(rc7 behaviour); by default they are shortened to fit it")
     ap.add_argument("--sw-threshold", type=float, default=0.10,
                     help="Score threshold for shear-wall classification (default: 0.10)")
     ap.add_argument("--no-principal-frame", action="store_true",
@@ -1665,6 +1919,9 @@ def main():
         soil_type=args.soil_type,
         proximity_tol=args.proximity_tol,
         sw_target_ratio=args.sw_target_ratio,
+        sw_selection=args.sw_selection,
+        sw_partition_max_t=args.sw_partition_max_t,
+        sw_cap_anchors=not args.sw_no_anchor_cap,
     )
     if args.gnn_model and HAS_TORCH and os.path.exists(args.gnn_model):
         pipe.load_gnn(args.gnn_model)

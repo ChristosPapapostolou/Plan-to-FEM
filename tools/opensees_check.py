@@ -64,13 +64,34 @@ def _seg_proj(p, a, b):
     return float(np.linalg.norm(p - q)), t, q
 
 
-def analyse(model_path: str, *, connect='as_exported', snap_tol=0.20, target_el=0.75, elf_coeff=0.10, slab_load='members') -> dict:
+def analyse(model_path: str, *, connect='as_exported', snap_tol=0.20, target_el=0.75, elf_coeff=0.10, slab_load='members',
+            e_mpa=None, crack=1.0, beam_sub=1, acc_ecc=0.0, audit_mesh=False, conform=False, spandrel_h=0.0) -> dict:
+    """Revision options (defaults reproduce the published check):
+      e_mpa      : concrete modulus override in MPa (e.g. 33000 = EC2 Ecm of C30/37, the export default since the
+                   revision; the submitted models carry 25,743 MPa = 4700 sqrt(fc))
+      crack      : stiffness factor for cracked sections (EN 1998-1 4.3.1(7): 0.5). Multiplies the shell modulus and
+                   the flexural and torsional inertia of beams and columns; axial area unchanged
+      beam_sub   : elements per beam; with >= 2 the mid-span deflection is read at the mid node instead of the
+                   simply-supported formula 5wL^4/384EI
+      acc_ecc    : accidental eccentricity as a fraction of the floor dimension perpendicular to the load
+                   (EN 1998-1 4.3.2: 0.05); the lateral case is rerun with storey torques +-F*e and the larger
+                   torsion ratio is reported
+      audit_mesh : count nodes that lie inside an element edge without being one of its nodes (non-conforming mesh
+                   or unconnected joints, R1 M9e)
+      conform    : connect what the audit finds: a wall mesh node under every frame end on a wall edge, a shared
+                   vertical mesh line where a wall ends on another wall (T-junction) or crosses it, and frames
+                   split at every joint they pass through (as ETABS auto-meshing does at analysis time). Also
+                   counts the self-weight of joints at exactly mid-storey half to each floor in the seismic mass
+      spandrel_h : depth (m) given to beams that span an opening between two collinear wall piers (coupling
+                   beams), with the wall thickness as width: a spandrel/lintel bound (R1 M9c). 0 = storey tie beam
+                   section as exported"""
     import openseespy.opensees as ops
     t0 = time.time()
     M = json.load(open(model_path))
-    out = dict(model=model_path, connect=connect, ok=False)
+    out = dict(model=model_path, connect=connect, ok=False, e_mpa=e_mpa, crack=crack, beam_sub=beam_sub,
+               acc_ecc=acc_ecc, target_el=target_el)
     mat = M['materials'][0]
-    E = mat['E_mpa'] * 1e3; nu = mat.get('poisson', 0.2); Gm = E / (2 * (1 + nu))
+    E = (e_mpa or mat['E_mpa']) * 1e3; nu = mat.get('poisson', 0.2); Gm = E / (2 * (1 + nu))
     secs = {s['name']: s for s in M.get('column_sections', []) + M.get('beam_sections', [])}
     # wall material per section (gravity facade panels may be masonry); frames, shear walls and slabs use mat
     mats = {m_['name']: m_ for m_ in M['materials']}
@@ -93,8 +114,9 @@ def analyse(model_path: str, *, connect='as_exported', snap_tol=0.20, target_el=
         if (round(b[0], 3), round(b[1], 3)) < (round(a[0], 3), round(a[1], 3)): a, b = b, a
         if np.linalg.norm(b - a) < 1e-3 or zt - zb < 1e-3: continue
         wm = wsec_mat.get(wp.get('section'), mat)
+        Ew = (e_mpa if e_mpa and wm.get('type') != 'masonry' else wm['E_mpa']) * 1e3
         walls.append(dict(a=a, b=b, zb=float(zb), zt=float(zt), t=float(wp.get('thickness_m', 0.2)), ids=set(wp['nodes']), extra=[],
-                          gravity=wp.get('role') == 'gravity', E=wm['E_mpa'] * 1e3, nu=wm.get('poisson', nu),
+                          gravity=wp.get('role') == 'gravity', E=Ew, nu=wm.get('poisson', nu),
                           gamma=wm.get('unit_weight_kn_m3', GAMMA_C), masonry=wm.get('type') == 'masonry'))
     wall_node_ids = set().union(*[w['ids'] for w in walls]) if walls else set()
 
@@ -143,6 +165,57 @@ def analyse(model_path: str, *, connect='as_exported', snap_tol=0.20, target_el=
                     w2['extra'] = sorted(set(w2['extra']) | set(w['extra']))
     out['n_snapped_to_column'] = n_snap_col; out['n_snapped_to_wall'] = n_snap_wall
     pos = lambda n: moved.get(n, nodes[n])
+    split_pts = []
+    if conform:
+        # (a) a frame end (column foot/head, beam end) on the top or bottom edge of a wall panel gets a mesh node
+        ends = np.array([pos(n) for f in fms for n in (f['start_node'], f['end_node'])]) if fms else np.zeros((0, 3))
+        n_wall_ins = 0
+        for w in walls:
+            for ez in (w['zb'], w['zt']):
+                cand = ends[np.abs(ends[:, 2] - ez) < 1e-3] if len(ends) else ends
+                for p in cand:
+                    d, t, _ = _seg_proj(p[:2], w['a'], w['b'])
+                    if d < 3e-3 and 1e-3 < t < 1 - 1e-3 and t not in w['extra']:
+                        w['extra'].append(t); n_wall_ins += 1
+        # (c) a wall that ends on another wall of the same storey (a T-junction) shares the vertical joint: the
+        # through wall gets a mesh line there, so the two panels have common nodes over the full height
+        n_tee = 0
+        for w in walls:
+            for w2 in walls:
+                if w2 is w or abs(w2['zb'] - w['zb']) > 1e-3 or abs(w2['zt'] - w['zt']) > 1e-3: continue
+                for p in (w2['a'], w2['b']):
+                    d, t, _ = _seg_proj(p, w['a'], w['b'])
+                    if d < 1e-3 and 1e-3 < t < 1 - 1e-3 and t not in w['extra']:
+                        w['extra'].append(t); n_tee += 1
+        out['n_conform_tee_lines'] = n_tee
+        # (d) two walls of the same storey whose plan lines cross inside both (an L or T corner drawn with each
+        # wall running past the other, typically by about a wall thickness) share a vertical mesh line at the
+        # crossing; without it the two panels pass through each other unconnected, and finer meshes connect
+        # them only where mesh nodes happen to fall within the 5 mm merge radius
+        n_cross = 0
+        for i_w, w in enumerate(walls):
+            for w2 in walls[i_w + 1:]:
+                if abs(w2['zb'] - w['zb']) > 1e-3 or abs(w2['zt'] - w['zt']) > 1e-3: continue
+                d1 = w['b'] - w['a']; d2 = w2['b'] - w2['a']
+                L1 = float(np.linalg.norm(d1)); L2 = float(np.linalg.norm(d2))
+                den = float(d1[0] * d2[1] - d1[1] * d2[0])
+                if L1 < 1e-6 or L2 < 1e-6 or abs(den) < 0.1 * L1 * L2: continue   # parallel within ~6 deg
+                r = w2['a'] - w['a']
+                t1 = float(r[0] * d2[1] - r[1] * d2[0]) / den; t2 = float(r[0] * d1[1] - r[1] * d1[0]) / den
+                if not (1e-3 / L1 < t1 < 1 - 1e-3 / L1 and 1e-3 / L2 < t2 < 1 - 1e-3 / L2): continue
+                for ww, tt in ((w, t1), (w2, t2)):
+                    if all(abs(tt - x) > 1e-9 for x in ww['extra']): ww['extra'].append(tt)
+                n_cross += 1
+        out['n_conform_crossings'] = n_cross
+        for w in walls:
+            for w2 in walls:
+                if w2 is w or abs(w2['zb'] - w['zt']) > 1e-3: continue
+                if np.allclose(w2['a'], w['a'], atol=5e-3) and np.allclose(w2['b'], w['b'], atol=5e-3):
+                    w2['extra'] = sorted(set(w2['extra']) | set(w['extra']))
+        out['n_conform_wall_nodes'] = n_wall_ins
+        # (b) frames are split at every joint they pass through (wall corners and mesh nodes, columns, other ends);
+        # the wall mesh joints are added once the walls are meshed (below)
+        split_pts = [p for p in ends]
 
     # ---------------- build OpenSees model
     ops.wipe(); ops.model('basic', '-ndm', 3, '-ndf', 6)
@@ -174,7 +247,7 @@ def analyse(model_path: str, *, connect='as_exported', snap_tol=0.20, target_el=
         return t
     ele_nodes, ele_kind, ele_w, ele_dims = {}, {}, {}, {}
     ele_fac = {}   # beam tag -> (length, facade line loads) from the exporter (facade_walls='infill')
-    sec_tags = {}; wall_base = set(); gwall_base = set(); support = set()
+    sec_tags = {}; wall_base = set(); gwall_base = set(); support = set(); beam_chains = []
     ops.geomTransf('Linear', 1, 1.0, 0.0, 0.0)
     ops.geomTransf('Linear', 2, 0.0, 0.0, 1.0)
     out['n_sliver_panels'] = len(alias)
@@ -206,10 +279,20 @@ def analyse(model_path: str, *, connect='as_exported', snap_tol=0.20, target_el=
             continue
         if w['t'] not in sec_tags:
             sec_tags[w['t']] = len(sec_tags) + 10
-            ops.section('ElasticMembranePlateSection', sec_tags[w['t']], E, nu, w['t'], 0.0)
+            ops.section('ElasticMembranePlateSection', sec_tags[w['t']], crack * E, nu, w['t'], 0.0)
         nh = max(1, math.ceil(L / target_el)); nv = max(1, math.ceil(h / target_el))
-        ts = sorted(set([i / nh for i in range(nh + 1)] + list(w['extra'])))
-        ts = [t for k, t in enumerate(ts) if k == 0 or t - ts[k - 1] > 0.02 / L] if L > 0 else ts
+        grid = [i / nh for i in range(nh + 1)]
+        if conform and w['extra']:
+            # a regular grid line within 2 cm of a joint line yields to it, so the joint is a mesh node
+            grid = [t for t in grid if t in (0.0, 1.0) or all(abs(t - x) * L > 0.02 for x in w['extra'])]
+        ts = sorted(set(grid + list(w['extra'])))
+        # merge lines closer than 2 cm; under conform a joint line is kept down to the 5 mm joint-merge radius (a
+        # wall meeting another 1-2 cm from its end would otherwise lose its only connection). The gap sits just
+        # below the merge radius so that no joint is both too far to merge and too close to keep its line; a strip
+        # whose two lines the merge collapses has no area and is skipped below
+        gap = lambda t: (0.0049 if conform and (t > 1 - 1e-9 or any(abs(t - x) < 1e-9 for x in w['extra']))  # noqa: E731
+                         else 0.02) / L
+        ts = [t for k, t in enumerate(ts) if k == 0 or t - ts[k - 1] > gap(t)] if L > 0 else ts
         if len(ts) < 2: ts = [0.0, 1.0]   # a sliver panel still gets one element between its two ends
         if ts[-1] < 1.0: ts[-1] = 1.0
         g = [[node_at(np.r_[w['a'] + (w['b'] - w['a']) * t, w['zb'] + h * j / nv]) for t in ts] for j in range(nv + 1)]
@@ -217,30 +300,115 @@ def analyse(model_path: str, *, connect='as_exported', snap_tol=0.20, target_el=
             for i in range(len(ts) - 1):
                 tag = 100000 + len(ele_nodes) + 1
                 q4 = (g[j][i], g[j][i + 1], g[j + 1][i + 1], g[j + 1][i])
+                if conform and len(set(q4)) < 4:
+                    # a strip a few mm wide whose two sides were merged into the same joints (5 mm bins): no
+                    # area, and its neighbours already share those joints
+                    out['n_degenerate_shells'] = out.get('n_degenerate_shells', 0) + 1
+                    continue
                 ops.element('ShellMITC4', tag, *q4, sec_tags[w['t']])
                 ele_nodes[tag] = q4; ele_kind[tag] = 'wall'
                 ele_w[tag] = GAMMA_C * w['t'] * L * (ts[i + 1] - ts[i]) * h / nv
         if w['zb'] < 1e-3: wall_base.update(g[0])
         for row in g: support.update(row)
+    n_split = 0; n_spandrel = 0
+    def _on_wall(p):
+        # on the top or bottom edge of a wall panel (where the wall's own mesh joints already split a beam)
+        for w in walls:
+            for ez in (w['zb'], w['zt']):
+                if abs(p[2] - ez) < 1e-3 and _seg_proj(p[:2], w['a'], w['b'])[0] < 3e-3: return True
+        return False
+    def _coupling_wall_t(p1, p2):
+        # beam in the plane of a wall pier at each end, with no wall under its mid-point: a coupling beam over an
+        # opening. Returns the (smaller) pier thickness, or None.
+        d = p2[:2] - p1[:2]; L = float(np.linalg.norm(d))
+        if L < 0.1 or abs(p1[2] - p2[2]) > 1e-3: return None
+        u = d / L; ts_ = []
+        for p in (p1, p2):
+            t_end = None
+            for w in walls:
+                if abs(w['zt'] - p[2]) > 1e-3: continue
+                wd = w['b'] - w['a']; wl = float(np.linalg.norm(wd))
+                if wl < 1e-6 or abs(u[0] * wd[1] - u[1] * wd[0]) / wl > 0.02: continue
+                if _seg_proj(p[:2], w['a'], w['b'])[0] < 1e-3: t_end = w['t']; break
+            if t_end is None: return None
+            ts_.append(t_end)
+        mid = (p1 + p2) / 2
+        for w in walls:
+            if abs(w['zt'] - mid[2]) < 1e-3 and _seg_proj(mid[:2], w['a'], w['b'])[0] < 1e-3: return None
+        return min(ts_)
+    if conform:
+        split_pts = list(split_pts) + [xyz[t] for t in xyz]
+        if beam_sub > 1:
+            # subdivision points of every horizontal beam, so collinear beams that overlap share all their joints
+            for f in fms:
+                if f['type'] != 'beam': continue
+                q1, q2 = pos(f['start_node']), pos(f['end_node'])
+                if abs(float(q2[2] - q1[2])) > np.linalg.norm(q2[:2] - q1[:2]): continue
+                split_pts += [q for q in (q1 + (q2 - q1) * k / beam_sub for k in range(1, beam_sub)) if not _on_wall(q)]
+        split_pts = np.array(split_pts).reshape(-1, 3)
     for f in fms:
         p1, p2 = pos(f['start_node']), pos(f['end_node'])
         s = secs[f['section']]; bw, dd = s['width_m'], s['depth_m']
         # local axes: beams use vecxz = global Z, so local z is vertical and vertical bending is about local y;
         # Iy therefore takes the strong-axis value b*d^3/12 (depth d vertical). Columns are square.
         A = bw * dd; Iy = bw * dd ** 3 / 12; Iz = dd * bw ** 3 / 12
+        if spandrel_h > 0 and f['type'] == 'beam':
+            tw = _coupling_wall_t(p1, p2)
+            if tw:
+                bw, dd = tw, max(dd, spandrel_h); A = bw * dd; Iy = bw * dd ** 3 / 12; Iz = dd * bw ** 3 / 12
+                n_spandrel += 1
         aa, bb = max(bw, dd), min(bw, dd)
         J = aa * bb ** 3 * (1 / 3 - 0.21 * bb / aa * (1 - bb ** 4 / (12 * aa ** 4)))
         i1, i2 = node_at(p1), node_at(p2)
         if i1 == i2: continue
+        if conform:
+            # the joints the ends were merged into (within 5 mm, e.g. a wall corner): the member runs between
+            # them, so its intermediate joints are found on that line
+            p1, p2 = xyz[i1].copy(), xyz[i2].copy()
         # steeper than 45 deg -> vertical-member transformation (vecxz = X); a column whose ends differ by a few mm
         # in plan otherwise received vecxz = Z, nearly parallel to its axis, and crashed OpenSees natively
         vert = abs(float(p2[2] - p1[2])) > np.linalg.norm(p2[:2] - p1[:2])
-        tag = 200000 + len(ele_nodes) + 1
-        ops.element('elasticBeamColumn', tag, i1, i2, A, E, Gm, J, Iy, Iz, 1 if vert else 2)
-        ele_dims[tag] = (bw, dd)
-        if f.get('loads'):
-            ele_fac[tag] = (float(np.linalg.norm(p2 - p1)), f['loads'])
-        ele_nodes[tag] = (i1, i2); ele_kind[tag] = f['type']; ele_w[tag] = GAMMA_C * A * float(np.linalg.norm(p2 - p1))
+        Lf = float(np.linalg.norm(p2 - p1))
+        nsub = beam_sub if (f['type'] == 'beam' and not vert and beam_sub > 1) else 1
+        ts_f = [k / nsub for k in range(nsub + 1)]
+        if conform and len(split_pts):
+            ab = p2 - p1; tt = (split_pts - p1) @ ab / (Lf * Lf)
+            dd_ = np.linalg.norm(split_pts - (p1 + tt[:, None] * ab), axis=1)
+            # 3 mm: a beam along an oblique wall top can be off the wall's mesh line by 1-2 mm (below the 5 mm joint
+            # merge used everywhere else)
+            ins = sorted({round(float(t), 6) for t in tt[(dd_ < 3e-3) & (tt > 1e-4) & (tt < 1 - 1e-4)]})
+            if nsub > 1:
+                # a subdivision point on a wall edge would be a joint inside the wall edge (the beam rests on the
+                # wall); there the wall mesh joints already split the beam
+                ts_f = [t for t in ts_f if t in (0.0, 1.0) or not _on_wall(p1 + (p2 - p1) * t)]
+            if ins:
+                n_split += len(ins)
+                ts_f = sorted(set(ts_f) | set(ins))
+            # both ends always stay; an interior point closer than 4.9 mm to the last kept point or to the far end is
+            # dropped (the earlier filter could drop every point of a member shorter than about 2 cm, end included,
+            # and so remove the member). 4.9 mm, just below the 5 mm joint merge, as for the wall mesh lines: a
+            # joint exactly 5 mm from an end is then a node of the member, not a joint inside it
+            kept = [0.0]
+            for t in ts_f:
+                if 0.0 < t < 1.0 and (t - kept[-1]) * Lf > 0.0049 and (1.0 - t) * Lf > 0.0049: kept.append(t)
+            ts_f = kept + [1.0]
+        nseg = len(ts_f) - 1
+        chain = [i1] + [node_at(p1 + (p2 - p1) * t) for t in ts_f[1:-1]] + [i2]
+        if (beam_sub > 1 or conform) and f['type'] == 'beam' and not vert: beam_chains.append(chain)
+        for k in range(nseg):
+            if chain[k] == chain[k + 1]: continue
+            tag = 200000 + len(ele_nodes) + 1
+            ops.element('elasticBeamColumn', tag, chain[k], chain[k + 1], A, E, Gm, crack * J, crack * Iy, crack * Iz,
+                        1 if vert else 2)
+            ele_dims[tag] = (bw, dd)
+            if f.get('loads'):
+                # facade line loads (relative positions d1..d2 on the whole member) -> this sub-element's share
+                a0, a1 = ts_f[k], ts_f[k + 1]; nsub = 1.0 / (a1 - a0)
+                sub = [dict(l, d1=(max(l['d1'], a0) - a0) * nsub, d2=(min(l['d2'], a1) - a0) * nsub)
+                       for l in f['loads'] if min(l['d2'], a1) > max(l['d1'], a0)]
+                if sub: ele_fac[tag] = (Lf * (a1 - a0), sub)
+            ele_nodes[tag] = (chain[k], chain[k + 1]); ele_kind[tag] = f['type']
+            ele_w[tag] = GAMMA_C * A * Lf * (ts_f[k + 1] - ts_f[k])
         if f['type'] == 'column': support.update((i1, i2))
 
     # ---------------- remove floating sub-assemblies (no element path to the base)
@@ -252,6 +420,7 @@ def analyse(model_path: str, *, connect='as_exported', snap_tol=0.20, target_el=
         for k in en[1:]: par[fnd(en[0])] = fnd(k)
     based = {fnd(t) for t, p in xyz.items() if p[2] < 1e-3}
     float_ele = [e for e, en in ele_nodes.items() if fnd(en[0]) not in based]
+    out['n_frame_splits'] = n_split; out['n_spandrel_beams'] = n_spandrel
     out['n_float_members'] = sum(1 for e in float_ele if ele_kind[e] in ('beam', 'column'))
     out['n_float_beams'] = sum(1 for e in float_ele if ele_kind[e] == 'beam')
     out['n_beams'] = sum(1 for f in fms if f['type'] == 'beam')
@@ -266,6 +435,29 @@ def analyse(model_path: str, *, connect='as_exported', snap_tol=0.20, target_el=
     # base force carried by the gravity-wall struts themselves (global end forces at their base node); a
     # node reaction would also include any wall or column that shares the base node
     g_base = lambda dof: sum(ops.eleForce(e)[dof - 1] for e in gwall_base)
+
+    if audit_mesh:
+        # a joint strictly inside an element edge that is not a node of that element is not connected to it:
+        # a non-conforming shell mesh (e.g. across the cut of a split pier) or a beam end resting on a wall edge
+        # between mesh nodes
+        tags_a = np.array(list(xyz)); P = np.array([xyz[t] for t in tags_a])
+        edges = set()
+        for e, en in ele_nodes.items():
+            pairs = [(en[i], en[(i + 1) % len(en)]) for i in range(len(en))] if len(en) == 4 else [tuple(en)]
+            for a_, b_ in pairs: edges.add((min(a_, b_), max(a_, b_), ele_kind[e]))
+        hang, hang_edges = set(), {'wall': 0, 'beam': 0, 'column': 0, 'gwall': 0}
+        for a_, b_, kind in edges:
+            pa, pb = xyz[a_], xyz[b_]; ab = pb - pa; L2 = float(ab @ ab)
+            if L2 < 1e-10: continue
+            lo, hi = np.minimum(pa, pb) - 1e-3, np.maximum(pa, pb) + 1e-3
+            m = np.all((P >= lo) & (P <= hi), axis=1)
+            if m.sum() <= 2: continue
+            Q = P[m]; t = (Q - pa) @ ab / L2
+            d = np.linalg.norm(Q - (pa + t[:, None] * ab), axis=1)
+            inner = (d < 1e-3) & (t > 1e-6) & (t < 1 - 1e-6)
+            if inner.any():
+                hang.update(int(x) for x in tags_a[m][inner]); hang_edges[kind] = hang_edges.get(kind, 0) + 1
+        out['n_hanging_nodes'] = len(hang); out['hanging_edges'] = hang_edges; out['n_element_edges'] = len(edges)
 
     # ---------------- gravity loads (self-weight to element nodes)
     load = {}
@@ -297,7 +489,7 @@ def analyse(model_path: str, *, connect='as_exported', snap_tol=0.20, target_el=
     slab_t = M['slab_sections'][0]['thickness_m'] if M.get('slab_sections') else 0.15
     q_mass = GAMMA_C * slab_t + SDL + PSI2 * LIVE
     q_grav = GAMMA_C * slab_t + SDL + LIVE
-    masters, smass, W_slab, A_floor = {}, {}, 0.0, 0.0
+    masters, smass, W_slab, A_floor, ext = {}, {}, 0.0, 0.0, {}
     beam_load = {}; beams_at = {}
     for e, en in ele_nodes.items():
         if ele_kind[e] == 'beam':
@@ -311,13 +503,24 @@ def analyse(model_path: str, *, connect='as_exported', snap_tol=0.20, target_el=
         polys = slabs.get(z, [])
         if not lvl or not polys: continue
         props = [_poly_props(pp) for pp in polys]
+        allp = np.vstack(polys); ext[z] = allp.max(0) - allp.min(0)   # floor dimensions L_x, L_y
         At = sum(p[0] for p in props)
         cen = sum(p[0] * p[1] for p in props) / At
         Ip = sum(p[2] + p[0] * float(np.sum((p[1] - cen) ** 2)) for p in props)
         iz = levels.index(z)
         z_lo = levels[iz - 1] if iz > 0 else 0.0
         z_hi = levels[iz + 1] if iz + 1 < len(levels) else z
-        w_self = sum(w for t, w in self_load.items() if (z_lo + z) / 2 - 1e-6 < xyz[t][2] <= (z + z_hi) / 2 + 1e-6)
+        if conform:
+            # each joint's self-weight once: joints exactly at mid-storey (a mesh row there) count half to each
+            # floor. The published check counts them in both floors, which overstates the seismic mass by up to
+            # ~4% at the 0.75 m mesh (more on coarser meshes)
+            lo_b, hi_b = (z_lo + z) / 2, ((z + z_hi) / 2 if iz + 1 < len(levels) else np.inf)
+            def _share(zt):
+                if zt < lo_b - 1e-6 or zt > hi_b + 1e-6: return 0.0
+                return 0.5 if abs(zt - lo_b) <= 1e-6 or abs(zt - hi_b) <= 1e-6 else 1.0
+            w_self = sum(w * _share(xyz[t][2]) for t, w in self_load.items())
+        else:
+            w_self = sum(w for t, w in self_load.items() if (z_lo + z) / 2 - 1e-6 < xyz[t][2] <= (z + z_hi) / 2 + 1e-6)
         m = (q_mass * At + w_self) / G_ACC
         mt = 900000 + len(masters) + 1
         ops.node(mt, float(cen[0]), float(cen[1]), float(z)); ops.fix(mt, 0, 0, 1, 1, 1, 0)
@@ -400,6 +603,40 @@ def analyse(model_path: str, *, connect='as_exported', snap_tol=0.20, target_el=
             mids.append(dm); ratios.append(Lb * 1000 / max(dm, 1e-9))
         out['max_beam_mid_mm'] = float(max(mids)) if mids else 0.0
         out['min_span_over_defl'] = float(min(ratios)) if ratios else float('nan')
+        if beam_chains:
+            # direct reading on the beam nodes: absolute deflection, and for every span between vertical supports
+            # the deflection relative to the chord between them (the quantity span/deflection limits refer to)
+            absm, relm, rat, cant = [], [], [], []
+            for ch in beam_chains:
+                if not all(t in xyz for t in ch): continue
+                uz = np.array([-1000 * ops.nodeDisp(t, 3) for t in ch])
+                xs = np.array([float(np.linalg.norm(xyz[t][:2] - xyz[ch[0]][:2])) for t in ch])
+                absm.append(float(uz.max()))
+                sup = [0] + [k for k in range(1, len(ch) - 1) if ch[k] in support] + [len(ch) - 1]
+                # a chain end with no column or wall under it, beyond the last support of the chain: a cantilever
+                # (or a beam that only meets other unsupported beams). Its tip is measured against that support,
+                # since the chord between the chain ends would treat the free end as supported.
+                inner = [k for k in range(len(ch)) if ch[k] in support]
+                if inner:
+                    for tip, s_ in ((0, inner[0]), (len(ch) - 1, inner[-1])):
+                        if tip == s_ or ch[tip] in support: continue
+                        cant.append((float(uz[tip] - uz[s_]), abs(xs[tip] - xs[s_])))
+                for a_, b_ in zip(sup[:-1], sup[1:]):
+                    if b_ - a_ < 2: continue
+                    Ls = xs[b_] - xs[a_]
+                    chord = uz[a_] + (uz[b_] - uz[a_]) * (xs[a_ + 1:b_] - xs[a_]) / max(Ls, 1e-9)
+                    r = float((uz[a_ + 1:b_] - chord).max())
+                    relm.append(r); rat.append(Ls * 1000 / max(r, 1e-9))
+            out['max_beam_mid_mm'] = float(max(absm)) if absm else 0.0
+            out['max_beam_rel_mm'] = float(max(relm)) if relm else 0.0
+            out['min_span_over_defl'] = float(min(rat)) if rat else float('nan')
+            ci = int(np.argmax([c[0] for c in cant])) if cant else -1
+            out['n_cantilever_tips'] = len(cant)
+            out['max_cantilever_tip_mm'] = cant[ci][0] if cant else 0.0
+            out['max_cantilever_len_m'] = cant[ci][1] if cant else 0.0
+            out['beam_mid_method'] = f'direct, {beam_sub} elements per beam' + (', split at joints' if conform else '')
+        else:
+            out['beam_mid_method'] = 'end average + 5wL^4/384EI'
         out['wall_share_gravity'] = sum(ops.nodeReaction(t, 3) for t in wall_base) / Rz
         out['gwall_share_gravity'] = g_base(3) / Rz
         tags = list(xyz); worst = np.argsort(-uz_all)[:5]
@@ -458,6 +695,24 @@ def analyse(model_path: str, *, connect='as_exported', snap_tol=0.20, target_el=
             out[f'roof_drift_{d}'] = abs(u_c) / H
             out[f'torsion_ratio_{d}'] = u_max / max(abs(u_c), 1e-12)
         ops.remove('loadPattern', 10 + dof); ops.reset()
+        if acc_ecc > 0:
+            # EN 1998-1 4.3.2 / 4.3.3.3.3: storey torque M = F * e_a, e_a = +-acc_ecc * L perpendicular to the action
+            tr, ed = [], []
+            for sgn in (1, -1):
+                pid = 20 + 2 * dof + (sgn < 0)
+                _setup(); ops.timeSeries('Linear', pid); ops.pattern('Plain', pid, pid)
+                for z, mt in masters.items():
+                    F = elf_coeff * out['W_seismic_kN'] * smass[z] * z / smz
+                    e_a = sgn * acc_ecc * float(ext[z][1 if dof == 1 else 0])
+                    ops.load(mt, F * (dof == 1), F * (dof == 2), 0, 0, 0, F * e_a)
+                ops.integrator('LoadControl', 1.0); ops.analysis('Static')
+                if ops.analyze(1) == 0:
+                    zr = max(masters); u_c = ops.nodeDisp(masters[zr], dof)
+                    u_max = max(abs(ops.nodeDisp(t, dof)) for t, p in xyz.items() if abs(p[2] - zr) < 1e-3)
+                    tr.append(u_max / max(abs(u_c), 1e-12)); ed.append(u_max / H)
+                ops.remove('loadPattern', pid); ops.reset()
+            if tr:
+                out[f'torsion_ratio_{d}_acc'] = float(max(tr)); out[f'edge_drift_{d}_acc'] = float(max(ed))
 
     out['EC8_T1_walls'] = 0.05 * H ** 0.75
     out['ok'] = bool(out.get('gravity_ok') and out.get('eigen_ok'))

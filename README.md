@@ -46,6 +46,34 @@ design.
   directions; `--no-principal-frame` restores drawing-axis processing. For
   drawings within 5 degrees of the axes the step is inactive.
 
+### Shear-wall selection
+
+Stage 4 selects shear walls by engineering rules; the GNN score only admits additional candidate walls. By default
+(`--sw-selection budget`):
+
+- Walls drawn thinner than 0.125 m (`--sw-partition-max-t`) are partitions and never shear walls. The exception is the
+  last resort, when one side of the plan has no other wall in a direction.
+- Per direction, shear walls are added only up to a wall area of 1% of the plan area (`--sw-target-ratio`), counted at
+  the structural thickness (at most 0.25 m).
+- A pier no longer than four times its thickness is a column (EN 1998-1 5.1.2; the exporter models it as one) and is
+  never a shear wall.
+- The first two walls in each direction are one on each side of the plan centre, at least 0.5 m apart (two distinct
+  lateral lines). They are the pair with the largest torsional stiffness among the pairs that keep the stiffness
+  eccentricity within 10%. If no such pair exists among the long or high-scoring walls, the search widens to all walls of
+  at least 1.5 m, then to partitions, then to walls of 1.0–1.5 m; failing that, it takes two lines on one side of the
+  centre.
+- The two first walls count against the budget. If they alone exceed it, both are shortened by the same factor (which
+  keeps their stiffness ratio, and so the eccentricity they were chosen for), each to at least 1.5 m and longer than
+  4 b_w, measured from the wall's end at the building corner. The rest of such a wall is an ordinary wall (facade
+  infill on the outline). Stage 4 records the kept stretch as `sw_extent` on the wall rectangle, and the exporter
+  splits the rectangle there. `--sw-no-anchor-cap` keeps them at full length.
+- Further walls are added longest first, skipping any that would push the eccentricity above 10%.
+- Balancing walls on the weak side may exceed the budget by 30%, or reach twice the budget while the eccentricity is
+  above 20%.
+
+`--sw-selection legacy` reproduces the submitted selector: 2% of the bounding-box area, checked only before each pick,
+with stability and balancing walls added on top. On the ten evaluation plans it gave 1.8–4.8% wall area per direction.
+
 ### Column system
 
 Columns are placed on a coarse structural grid: axes come only from wall clusters backed by at least
@@ -72,7 +100,29 @@ the ring beam of the floor it stands on, only where the wall exists. The loads a
 (`frame_members[].loads`), are pushed to ETABS as distributed loads, enter the tributary column sizing,
 and are applied in the OpenSees check. `--facade-walls gravity` instead keeps the facade as gravity-only
 wall panels under the ring beam (`--facade-material masonry|rc`), and `--facade-walls drop` ignores it.
-The published model is `--published-columns --slab-outline hull --facade-walls drop`.
+Beams that lie on one line and overlap (a slab-outline ring edge, a wall-top tie beam and a grid beam with
+different end joints) are rebuilt as one chain of non-overlapping beams that share all their joints. The
+submitted models carried such duplicates (on the ten evaluation plans, 96 overlapping pairs and 208 m of
+doubled beam in 8 of 10 models); `--keep-overlapping-beams` keeps them. Beams count as one line when both ends of one
+lie within 3 cm of the other's line (at most 5 degrees apart); the layouts can carry one beam line twice, 1–2 cm apart.
+
+The layouts can also carry the same wall twice: two wall rectangles a few millimetres to centimetres apart on almost
+the same line (12% of the MSD plans have overlapping shear-wall rectangles). Shear-wall piers that are copies of one
+wall (at most 5 degrees apart, each within half the wall thickness of the other's line, overlapping by more than 1 cm)
+are merged into one pier spanning both; otherwise the overlap carried two panels (double concrete and stiffness) whose
+meshes crossed without shared joints. `--keep-overlapping-walls` keeps them.
+
+Concrete is C30/37 to EN 1992-1-1 (Ecm = 33,000 MPa from Table 3.1, α = 1.0e-5/K, 25 kN/m³). The submitted
+models used the ACI expression E = 4700√fc = 25,743 MPa and α = 5.5e-6 (`--concrete aci`).
+
+Shear walls are modelled at most 0.25 m thick (`--sw-max-thickness`, default 0.25). The drawn thickness of an
+external wall includes insulation and finishes (0.3–0.5 m on many drawings). It is still used to select walls,
+for pier and column geometry, and for the weight of non-structural walls, but the structural section of a shear
+wall is capped. `--sw-max-thickness 0` uses the drawn thickness, as the submitted models did.
+
+The published model is Stage 4 with `--sw-selection legacy`, then the exporter with `--published-columns
+--slab-outline hull --facade-walls drop --keep-overlapping-beams --keep-overlapping-walls --concrete aci
+--sw-max-thickness 0`.
 
 The ETABS push (`push_to_etabs`) has not been run against ETABS for this revision.
 
@@ -85,6 +135,20 @@ them) onto one joint line instead of meshing them. Facade infill loads act on th
 case and in the seismic mass; gravity facade panels, if used, are modelled as storey-high axial struts.
 On the 4,572 published MSD models these corrections leave the coherence scores identical and the
 deflection and period statistics (median, 95th percentile, maximum) unchanged.
+
+Options of `analyse()` for the sensitivity studies (all off by default, which reproduces the published check):
+`conform` splits members at every joint they pass through (within 3 mm), gives a wall a mesh node under every
+frame end on its edge and a shared mesh line where another wall ends on it or crosses it (corners drawn with each wall
+running past the other), counts the self-weight of joints at exactly mid-storey half to each floor in the seismic mass
+(the published check counts them in both floors: 3–9% too much seismic weight at the 0.75 m mesh), and keeps these joint lines and split
+points down to 4.9 mm from a wall or member end, just below the 5 mm joint merge (as ETABS meshing does at analysis time); `audit_mesh` counts joints lying
+inside element edges; with beam subdivision, `max_cantilever_tip_mm` reports the deflection of beam ends with no
+column or wall under them, relative to the last support;
+`beam_sub` subdivides beams and reads the mid-span deflection at the nodes instead of 5wL⁴/384EI; `e_mpa`
+overrides the concrete modulus (EC2 Ecm = 33,000 MPa for C30/37); `crack` scales flexural and torsional
+stiffness (EN 1998-1 4.3.1(7): 0.5); `acc_ecc` adds the accidental eccentricity torque (EN 1998-1 4.3.2:
+0.05); `spandrel_h` deepens beams that span an opening between collinear wall piers; `target_el` is the
+shell size (0.75 m).
 
 ### Retraining Stage 1
 

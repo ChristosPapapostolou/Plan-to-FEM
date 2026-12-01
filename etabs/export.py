@@ -230,8 +230,18 @@ class ETABSExporter:
         Concrete compressive strength for material definition.
     sw_thickness_default : float
         Default shear wall thickness if not predicted.
+    sw_max_thickness_m : float or None
+        Upper limit of the structural thickness of a shear-wall panel (default 0.25 m). The drawn thickness of an
+        external wall includes insulation and finishes; it is kept for selection, pier/column geometry and the
+        weight of non-structural walls, but the shear-wall section is at most this thickness. None or 0: the drawn
+        thickness (the submitted models).
     min_sw_ratio : float
         Minimum sw_ratio to create a shear wall panel.
+    merge_overlapping_walls : bool
+        Merge shear-wall piers that lie on (almost) one line and overlap into one pier (default). The layouts
+        can carry the same wall twice, a few millimetres to centimetres apart; the overlap was then modelled
+        with two panels (double concrete and stiffness) whose meshes cross without shared joints. False
+        reproduces the submitted models.
     """
 
     def __init__(
@@ -242,7 +252,9 @@ class ETABSExporter:
         floor_height_m: Optional[float] = None,
         base_z: float = 0.0,
         concrete_fc_mpa: float = 30.0,
+        concrete_model: str = "ec2",
         sw_thickness_default: float = 0.20,
+        sw_max_thickness_m: Optional[float] = 0.25,
         min_sw_ratio: float = 0.05,
         split_sw_by_ratio: bool = False,
         add_beams: bool = True,
@@ -261,6 +273,8 @@ class ETABSExporter:
         column_mode: str = "grid",
         max_span_m: float = 6.0,
         connect_joints: bool = True,
+        merge_overlapping_beams: bool = True,
+        merge_overlapping_walls: bool = True,
         max_beam_run_m: Optional[float] = None,
         principal_frame: bool = True,
         axis_tol_deg: float = 5.0,
@@ -357,7 +371,22 @@ class ETABSExporter:
         self.floor_h = floor_height_m or enriched_json.get("floor_height_m", 2.8)
         self.base_z = base_z
         self.fc = concrete_fc_mpa
+        # concrete_model: "ec2" -> EN 1992-1-1 Table 3.1 (Ecm = 22 ((fck + 8) / 10)^0.3 GPa, rounded to whole GPa as
+        # in the table: 33 GPa for C30/37; alpha = 1.0e-5 / K; 25 kN/m3). "aci" -> the submitted models
+        # (E = 4700 sqrt(fc) = 25,743 MPa for 30 MPa, alpha = 5.5e-6 = the ETABS per-degF default).
+        if concrete_model not in ("ec2", "aci"):
+            raise ValueError(f"concrete_model must be 'ec2' or 'aci', not {concrete_model!r}")
+        self.concrete_model = concrete_model
+        if concrete_model == "ec2":
+            self.conc_E = 1000.0 * round(22.0 * ((self.fc + 8.0) / 10.0) ** 0.3)
+            self.conc_alpha = 1.0e-5
+        else:
+            self.conc_E = round(4700 * math.sqrt(self.fc), 1)
+            self.conc_alpha = 0.0000055
+        self.conc_gamma = 25.0
         self.sw_t_default = sw_thickness_default
+        self.sw_max_t = sw_max_thickness_m if sw_max_thickness_m and sw_max_thickness_m > 0 else None
+        self.n_sw_capped = 0
         self.min_sw = min_sw_ratio
         # Rules-mode (default): a selected shear wall is modelled as ONE
         # continuous pier.  The old behaviour split each wall by the GNN
@@ -404,8 +433,15 @@ class ETABSExporter:
         # Joint connectivity (etabs/connect.py): snap beam ends onto supports, merge near-support joints,
         # posts under unsupported corner joints and on unsupported beam runs longer than max_beam_run.
         self.connect_joints = connect_joints
+        # Collinear beams on one storey that overlap (a slab-outline ring edge, a wall-top tie beam and a grid
+        # beam on the same line with different end joints) are rebuilt as one chain of non-overlapping beams.
+        # False reproduces the submitted models, which carried such duplicates.
+        self.merge_overlapping_beams = merge_overlapping_beams
+        self.merge_overlapping_walls = merge_overlapping_walls
+        self.wall_merge_stats = dict(groups=0, piers_before=0, piers_after=0, overlap_m=0.0)
         self.max_beam_run = max_span_m if max_beam_run_m is None else max_beam_run_m
         self.connect_stats = {}
+        self.merge_stats = {}
         self._in_repair = False
         self._grid = None            # GridResult from structural_grid
         self._grid_beam_lines = []   # interior beam spans [((x1,y1),(x2,y2))]
@@ -465,7 +501,7 @@ class ETABSExporter:
                 if thickness < 0.05:
                     thickness = r.get("thickness_m", self.sw_t_default)
 
-                rects_2d.append({
+                entry = {
                     "rect_id": r["id"],
                     "wall_id": w["wall_id"],
                     "p1": p1, "p2": p2,
@@ -476,7 +512,23 @@ class ETABSExporter:
                     "sw_ratio_r": sw_ratio_r,
                     "pier_id": r.get("pier_id"),
                     "pier_len": r.get("pier_len_m"),
-                })
+                }
+                ext = r.get("sw_extent")
+                if is_sw and ext and (ext[0] > 1e-6 or ext[1] < 1 - 1e-6):
+                    # Stage 4 capped this anchor wall: only the stretch ext = (f0, f1) of p1 -> p2 is a shear wall,
+                    # the rest is an ordinary wall (facade infill on the outline, otherwise not modelled)
+                    at = lambda f: (p1[0] + f * (p2[0] - p1[0]), p1[1] + f * (p2[1] - p1[1]))  # noqa: E731
+                    L0 = entry["length"] or math.hypot(p2[0] - p1[0], p2[1] - p1[1])
+                    for k, (f0, f1, sw) in enumerate(((0.0, ext[0], False), (ext[0], ext[1], True),
+                                                      (ext[1], 1.0, False))):
+                        if (f1 - f0) * L0 < 0.01:
+                            continue
+                        piece = dict(entry, p1=at(f0), p2=at(f1), length=(f1 - f0) * L0, is_sw=sw)
+                        if not sw:
+                            piece.update(rect_id=f"{r['id']}#{k}", pier_id=None, pier_len=None)
+                        rects_2d.append(piece)
+                    continue
+                rects_2d.append(entry)
 
         logger.info("  %d wall rects to extrude", len(rects_2d))
 
@@ -533,6 +585,8 @@ class ETABSExporter:
         piers = None
         if self.wall_mode == "structural" and self.add_columns:
             piers = self._build_piers(rects_2d)
+            if self.merge_overlapping_walls:
+                piers = self._merge_overlapping_piers(piers)
             n_col_piers = sum(1 for pr in piers if pr["length"] < self.col_max_len)
             logger.info("  piers: %d total, %d wall piers, %d short->columns",
                         len(piers), len(piers) - n_col_piers, n_col_piers)
@@ -610,6 +664,21 @@ class ETABSExporter:
                 self._connect_joints()
             else:
                 self._ensure_beam_supports()
+        if self.add_beams and self.merge_overlapping_beams:
+            # repeat: a merged chain can overlap beams of a neighbouring group that the first pass did not link
+            tot = dict(lines=0, beams_before=0, beams_after=0, overlap_m=0.0, passes=0)
+            for _ in range(4):
+                self._merge_overlapping_beams()
+                st = self.merge_stats
+                if not st.get("lines"):
+                    break
+                tot["passes"] += 1
+                for k in ("lines", "beams_before", "beams_after", "overlap_m"):
+                    tot[k] += st[k]
+            tot["overlap_m"] = round(tot["overlap_m"], 3)
+            self.merge_stats = tot
+            if isinstance(self.connect_stats, dict):
+                self.connect_stats["overlapping_beams"] = tot
         if self.facade_walls == "infill" and self._facade_runs:
             self._assign_facade_loads()
         if self.add_columns:
@@ -653,6 +722,115 @@ class ETABSExporter:
         n_orph = _cn.drop_orphan_nodes(self)
         self.connect_stats = {"pass1": s1, "pass2": s2, "joints": s3, "spans": s5, "pass3": s4,
                               "orphan_nodes_removed": n_orph}
+
+    def _merge_overlapping_beams(self, tol: float = 1e-3):
+        """Rebuild overlapping collinear beams as one chain of non-overlapping beams.
+
+        `_build_story_beams` de-duplicates beams only by their end-joint pair, so a ring-beam edge, a wall-top tie
+        beam and a grid beam that lie on the same line but end at different joints were all exported: the overlap
+        carried two or three beams (double stiffness and self-weight), and the joints of one beam lay inside the
+        other without being connected to it. On every line where beams overlap, the beams are replaced by one beam
+        per interval between consecutive end joints that some original beam covers; every joint is kept and
+        shared. Beams on lines without overlap are left untouched. Counts go to self.merge_stats.
+        """
+        nd = {n.id: np.array([n.x, n.y, n.z]) for n in self.nodes.values()}
+        beams = [fm for fm in self.frame_members if fm.member_type == "beam"
+                 and fm.start_node in nd and fm.end_node in nd]
+        # group beams that overlap on a common line: both ends of one within `line_tol` of the other's line, at
+        # most 5 degrees apart, same level, overlap > 1 cm (pairwise test, so slightly tilted beams are still
+        # matched). 3 cm, well inside a beam width: the layouts can carry one beam line twice, 1-2 cm apart (e.g.
+        # a ring edge and a wall-top beam on two copies of one wall), which a 2 mm tolerance missed
+        line_tol = 0.03
+        cos_max = math.cos(math.radians(5.0))
+        seg = []
+        for fm in beams:
+            a, b = nd[fm.start_node], nd[fm.end_node]
+            L = float(np.linalg.norm(b[:2] - a[:2]))
+            if L >= tol and abs(a[2] - b[2]) <= tol:
+                seg.append((fm, a, b, (b[:2] - a[:2]) / L, L))
+        par = list(range(len(seg)))
+
+        def _f(i):
+            while par[i] != i:
+                par[i] = par[par[i]]; i = par[i]
+            return i
+
+        by_z = {}
+        for i, sg_ in enumerate(seg):
+            by_z.setdefault(round(float(sg_[1][2]) / 0.01), []).append(i)
+        for idx in by_z.values():
+            for x, i in enumerate(idx):
+                for j in idx[x + 1:]:
+                    # measured on the longer beam's line (a short, slightly tilted beam's line drifts away from a
+                    # long beam's far end)
+                    k1, k2 = (i, j) if seg[i][4] >= seg[j][4] else (j, i)
+                    _, a1, _, u1, L1 = seg[k1]
+                    _, a2, b2, u2, _ = seg[k2]
+                    if abs(float(u1 @ u2)) < cos_max:
+                        continue
+                    r1, r2 = a2[:2] - a1[:2], b2[:2] - a1[:2]
+                    if max(abs(r1[0] * u1[1] - r1[1] * u1[0]), abs(r2[0] * u1[1] - r2[1] * u1[0])) > line_tol:
+                        continue
+                    t1, t2 = sorted((float(r1 @ u1), float(r2 @ u1)))
+                    if min(L1, t2) - max(0.0, t1) > 0.01:
+                        par[_f(i)] = _f(j)
+        lines = {}
+        for i, sg_ in enumerate(seg):
+            lines.setdefault(_f(i), []).append((sg_[0], sg_[3]))
+        st = dict(lines=0, beams_before=0, beams_after=0, overlap_m=0.0)
+        remove, add = set(), []
+        for key, grp in lines.items():
+            if len(grp) < 2:
+                continue
+            ref_fm, u = max(grp, key=lambda g: float(np.linalg.norm(nd[g[0].end_node][:2] - nd[g[0].start_node][:2])))
+            o = nd[ref_fm.start_node][:2]
+            spans = []
+            for fm, _ in grp:
+                s1 = float((nd[fm.start_node][:2] - o) @ u); s2 = float((nd[fm.end_node][:2] - o) @ u)
+                spans.append((min(s1, s2), max(s1, s2), fm))
+            tot = sum(b - a for a, b, _ in spans)
+            # union length of the intervals
+            iv = sorted((a, b) for a, b, _ in spans)
+            union, cur = 0.0, list(iv[0])
+            for a, b in iv[1:]:
+                if a <= cur[1] + tol:
+                    cur[1] = max(cur[1], b)
+                else:
+                    union += cur[1] - cur[0]; cur = [a, b]
+            union += cur[1] - cur[0]
+            if tot - union <= 0.01:
+                continue                                          # no overlap on this line
+            # breakpoints: every end joint on the line (joints within tol merged)
+            pts = sorted({(round(float((nd[n][:2] - o) @ u), 6), n) for _, _, fm in spans
+                          for n in (fm.start_node, fm.end_node)})
+            bps = []
+            for sv, n in pts:
+                if not bps or sv - bps[-1][0] > tol:
+                    bps.append((sv, n))
+            new = []
+            for (s1, n1), (s2, n2) in zip(bps[:-1], bps[1:]):
+                mid = 0.5 * (s1 + s2)
+                cover = [fm for a, b, fm in spans if a - tol <= mid <= b + tol]
+                if not cover or n1 == n2:
+                    continue
+                ref = max(cover, key=lambda f: (self.beam_sections[f.section].depth_m
+                                                if f.section in self.beam_sections else 0.0))
+                new.append(FrameMember(id=f"B_{uuid.uuid4().hex[:6]}", start_node=n1, end_node=n2,
+                                       section=ref.section, member_type="beam", story=ref.story,
+                                       loads=list(ref.loads)))
+            remove.update(id(fm) for _, _, fm in spans)
+            add.extend(new)
+            st["lines"] += 1; st["beams_before"] += len(spans); st["beams_after"] += len(new)
+            st["overlap_m"] += tot - union
+        if remove:
+            self.frame_members = [fm for fm in self.frame_members if id(fm) not in remove] + add
+        st["overlap_m"] = round(st["overlap_m"], 3)
+        self.merge_stats = st
+        if isinstance(self.connect_stats, dict):
+            self.connect_stats["overlapping_beams"] = st
+        if st["lines"]:
+            logger.info("  overlapping beams: %d lines, %d beams -> %d (%.1f m of overlap removed)",
+                        st["lines"], st["beams_before"], st["beams_after"], st["overlap_m"])
 
     def _ensure_beam_supports(self, tol: float = 0.20):
         """Add a post under every otherwise-unsupported beam end.
@@ -933,6 +1111,11 @@ class ETABSExporter:
         n_tr = self._get_or_create_node(x2, y2, z_top)
         n_tl = self._get_or_create_node(x1, y1, z_top)
 
+        # Structural thickness of a shear wall: at most sw_max_thickness_m (the drawn thickness includes
+        # insulation and finishes)
+        if is_sw and role != "gravity" and self.sw_max_t and thickness > self.sw_max_t + 1e-9:
+            thickness = self.sw_max_t
+            self.n_sw_capped += 1
         # Section name based on thickness, snapped to standard 25 mm increments
         # so sections are clean/physical and de-duplicate (e.g. no "SW206").
         t_mm = max(25, int(round(thickness * 1000 / 25.0)) * 25)
@@ -1517,6 +1700,76 @@ class ETABSExporter:
                 center=((min(xs) + max(xs)) / 2.0, (min(ys) + max(ys)) / 2.0)))
         return piers
 
+    def _merge_overlapping_piers(self, piers, min_overlap: float = 0.01, max_deg: float = 5.0):
+        """Merge shear-wall piers that are copies of one wall into a single pier.
+
+        Two piers are copies when they are at most `max_deg` apart, both ends of the shorter lie within half the
+        larger thickness of the longer one's line (the two walls overlap in plan) and they overlap by more than
+        `min_overlap` along it. Groups are closed transitively; each becomes one pier on the line of its longest
+        member, spanning the extent of all members, with the largest thickness. Counts go to self.wall_merge_stats.
+        """
+        n = len(piers)
+        st = dict(groups=0, piers_before=0, piers_after=0, overlap_m=0.0)
+        self.wall_merge_stats = st
+        if n < 2:
+            return piers
+        seg = []
+        for pr in piers:
+            a = np.array(pr["ends"][:2], float)
+            b = np.array(pr["ends"][2:], float)
+            L = float(np.linalg.norm(b - a))
+            seg.append((a, b, (b - a) / L if L > 1e-9 else np.array([1.0, 0.0]), L))
+        par = list(range(n))
+
+        def _f(i):
+            while par[i] != i:
+                par[i] = par[par[i]]
+                i = par[i]
+            return i
+
+        cos_max = math.cos(math.radians(max_deg))
+        for i in range(n):
+            for j in range(i + 1, n):
+                k1, k2 = (i, j) if seg[i][3] >= seg[j][3] else (j, i)
+                a1, _, u1, L1 = seg[k1]
+                a2, b2, u2, L2 = seg[k2]
+                if L1 < 1e-9 or L2 < 1e-9 or abs(float(u1 @ u2)) < cos_max:
+                    continue
+                nrm = np.array([-u1[1], u1[0]])
+                off = 0.5 * max(piers[k1]["thickness"], piers[k2]["thickness"])
+                if abs(float((a2 - a1) @ nrm)) > off or abs(float((b2 - a1) @ nrm)) > off:
+                    continue
+                t1, t2 = sorted((float((a2 - a1) @ u1), float((b2 - a1) @ u1)))
+                if min(L1, t2) - max(0.0, t1) > min_overlap:
+                    par[_f(i)] = _f(j)
+        groups = {}
+        for i in range(n):
+            groups.setdefault(_f(i), []).append(i)
+        out = []
+        for idx in groups.values():
+            if len(idx) == 1:
+                out.append(piers[idx[0]])
+                continue
+            ref = max(idx, key=lambda k: seg[k][3])
+            o, _, u, _ = seg[ref]
+            ts = [float((p - o) @ u) for k in idx for p in (seg[k][0], seg[k][1])]
+            a, b = o + u * min(ts), o + u * max(ts)
+            length = max(ts) - min(ts)
+            out.append(dict(piers[ref], ends=(float(a[0]), float(a[1]), float(b[0]), float(b[1])),
+                            # a Stage-4 pier length longer than the drawn extent is kept, as in _build_piers
+                            length=max([length] + [piers[k]["length"] for k in idx]),
+                            thickness=max(piers[k]["thickness"] for k in idx),
+                            center=(float((a[0] + b[0]) / 2.0), float((a[1] + b[1]) / 2.0))))
+            st["groups"] += 1
+            st["piers_before"] += len(idx)
+            st["piers_after"] += 1
+            st["overlap_m"] += sum(seg[k][3] for k in idx) - length
+        st["overlap_m"] = round(max(st["overlap_m"], 0.0), 3)
+        if st["groups"]:
+            logger.info("  overlapping shear-wall piers: %d group(s), %d piers -> %d (%.2f m of overlap removed)",
+                        st["groups"], st["piers_before"], st["piers_after"], st["overlap_m"])
+        return out
+
     def _build_story_piers(self, story, z_bot, z_top, piers):
         """Emit wall panels per pier and the column frame.
 
@@ -1729,8 +1982,12 @@ class ETABSExporter:
             # 1. Define material (use SetMaterial_1 so the concrete is design-aware)
             MATERIAL_CONCRETE = 2
             try:
-                ret = sap.PropMaterial.SetMaterial_1(
-                    "CONC", MATERIAL_CONCRETE, "ACI 318-19", "Normalweight", "4000Psi")
+                if self.concrete_model == "ec2":
+                    ret = sap.PropMaterial.SetMaterial_1(
+                        "CONC", MATERIAL_CONCRETE, "Europe", "EN 1992-1-1 per EN 206-1", f"C{int(self.fc)}/{int(self.fc) + 7}")
+                else:
+                    ret = sap.PropMaterial.SetMaterial_1(
+                        "CONC", MATERIAL_CONCRETE, "ACI 318-19", "Normalweight", "4000Psi")
                 if ret != 0:
                     raise RuntimeError(f"SetMaterial_1 returned {ret}")
             except Exception as e:
@@ -1739,12 +1996,16 @@ class ETABSExporter:
                 if ret != 0:
                     logger.warning("ETABS: SetMaterial returned %s", ret)
 
-            E_mpa = 4700 * math.sqrt(self.fc)  # ACI 318 approximation
+            E_mpa = self.conc_E
             ret = sap.PropMaterial.SetMPIsotropic(
                 "CONC", E_mpa * 1000,  # kN/m²
-                0.2, 0.0000055)
+                0.2, self.conc_alpha)
             if ret != 0:
                 logger.warning("ETABS: SetMPIsotropic returned %s", ret)
+            if self.concrete_model == "ec2":
+                ret = sap.PropMaterial.SetWeightAndMass("CONC", 1, self.conc_gamma)
+                if ret != 0:
+                    logger.warning("ETABS: SetWeightAndMass(CONC) returned %s", ret)
             logger.info("ETABS: defined material CONC (fc=%.0f MPa, E=%.0f MPa)",
                         self.fc, E_mpa)
             if any(sec.material == "MASONRY" for sec in self.wall_sections.values()):
@@ -2134,6 +2395,10 @@ class ETABSExporter:
                 "columns": {"grid": self.column_grid, "source": self.column_source,
                             "pier_columns": self.pier_columns, "sizing": self.column_sizing,
                             "load_kpa": self.column_load_kpa},
+                "concrete": self.concrete_model,
+                "sw_max_thickness_m": self.sw_max_t,
+                "n_sw_panels_capped": self.n_sw_capped,
+                "overlapping_walls": dict(merged=self.merge_overlapping_walls, **self.wall_merge_stats),
                 "slab_outline": self.slab_outline,
                 "footprint": getattr(self, "footprint_info", None),
                 "facade_walls": dict(mode=self.facade_walls,
@@ -2146,9 +2411,9 @@ class ETABSExporter:
                 "name": "CONC",
                 "type": "concrete",
                 "fc_mpa": self.fc,
-                "E_mpa": round(4700 * math.sqrt(self.fc), 1),
+                "E_mpa": self.conc_E,
                 "poisson": 0.2,
-                "thermal_coeff": 0.0000055,
+                "thermal_coeff": self.conc_alpha,
                 "unit_weight_kn_m3": 25.0,
             }] + ([{
                 "name": "MASONRY",
@@ -2292,6 +2557,12 @@ def main():
                         help="Number of stories to extrude")
     parser.add_argument("--floor-height", type=float, default=3.0,
                         help="Floor-to-floor height in meters")
+    parser.add_argument("--concrete", choices=["ec2", "aci"], default="ec2",
+                        help="ec2: EN 1992-1-1 Ecm (33 GPa for C30/37), alpha 1e-5 (default); "
+                             "aci: E = 4700 sqrt(fc), alpha 5.5e-6 as in the submitted models")
+    parser.add_argument("--sw-max-thickness", type=float, default=0.25,
+                        help="Upper limit of the shear-wall structural thickness in m (default 0.25; the drawn "
+                             "thickness includes insulation). 0: drawn thickness, as in the submitted models")
     parser.add_argument("--fc", type=float, default=30.0,
                         help="Concrete strength in MPa")
     parser.add_argument("--walls", default="structural",
@@ -2370,6 +2641,12 @@ def main():
                         help="Reproduce the published column system: --column-grid dense "
                              "--pier-columns legacy --column-sizing legacy (the published model also needs "
                              "--slab-outline hull --facade-walls drop)")
+    parser.add_argument("--keep-overlapping-beams", action="store_true",
+                        help="Keep overlapping collinear beams as exported in the submitted version "
+                             "(default: merge them into one chain of non-overlapping beams)")
+    parser.add_argument("--keep-overlapping-walls", action="store_true",
+                        help="Keep shear-wall piers that overlap on (almost) one line as separate panels, as in "
+                             "the submitted version (default: merge them into one pier)")
     parser.add_argument("--no-connect", action="store_true",
                         help="Skip the joint-connectivity step (etabs/connect.py); "
                              "reproduces the exporter used before October 2026")
@@ -2404,6 +2681,8 @@ def main():
         n_stories=args.stories,
         floor_height_m=args.floor_height,
         concrete_fc_mpa=args.fc,
+        concrete_model=args.concrete,
+        sw_max_thickness_m=args.sw_max_thickness,
         add_beams=not args.no_beams,
         add_slabs=not args.no_slabs,
         add_diaphragm=not args.no_diaphragm,
@@ -2420,6 +2699,8 @@ def main():
         column_mode=args.column_mode,
         max_span_m=args.max_span,
         connect_joints=not args.no_connect,
+        merge_overlapping_beams=not args.keep_overlapping_beams,
+        merge_overlapping_walls=not args.keep_overlapping_walls,
         max_beam_run_m=args.max_beam_run,
         principal_frame=not args.no_principal_frame,
         column_grid=args.column_grid,
