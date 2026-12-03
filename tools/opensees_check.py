@@ -65,7 +65,8 @@ def _seg_proj(p, a, b):
 
 
 def analyse(model_path: str, *, connect='as_exported', snap_tol=0.20, target_el=0.75, elf_coeff=0.10, slab_load='members',
-            e_mpa=None, crack=1.0, beam_sub=1, acc_ecc=0.0, audit_mesh=False, conform=False, spandrel_h=0.0) -> dict:
+            e_mpa=None, crack=1.0, beam_sub=1, acc_ecc=0.0, audit_mesh=False, conform=False, spandrel_h=0.0,
+            line_shears=False) -> dict:
     """Revision options (defaults reproduce the published check):
       e_mpa      : concrete modulus override in MPa (e.g. 33000 = EC2 Ecm of C30/37, the export default since the
                    revision; the submitted models carry 25,743 MPa = 4700 sqrt(fc))
@@ -82,6 +83,9 @@ def analyse(model_path: str, *, connect='as_exported', snap_tol=0.20, target_el=
                    vertical mesh line where a wall ends on another wall (T-junction) or crosses it, and frames
                    split at every joint they pass through (as ETABS auto-meshing does at analysis time). Also
                    counts the self-weight of joints at exactly mid-storey half to each floor in the seismic mass
+      line_shears: also report the base shear of each wall line under the lateral load cases:
+                   line_shear_X / _Y = [[line coordinate (m), share of the base shear], ...], walls parallel
+                   to the load grouped by their line (within 0.4 m)
       spandrel_h : depth (m) given to beams that span an opening between two collinear wall piers (coupling
                    beams), with the wall thickness as width: a spandrel/lintel bound (R1 M9c). 0 = storey tie beam
                    section as exported"""
@@ -247,6 +251,7 @@ def analyse(model_path: str, *, connect='as_exported', snap_tol=0.20, target_el=
         return t
     ele_nodes, ele_kind, ele_w, ele_dims = {}, {}, {}, {}
     ele_fac = {}   # beam tag -> (length, facade line loads) from the exporter (facade_walls='infill')
+    base_line = {}
     sec_tags = {}; wall_base = set(); gwall_base = set(); support = set(); beam_chains = []
     ops.geomTransf('Linear', 1, 1.0, 0.0, 0.0)
     ops.geomTransf('Linear', 2, 0.0, 0.0, 1.0)
@@ -308,7 +313,12 @@ def analyse(model_path: str, *, connect='as_exported', snap_tol=0.20, target_el=
                 ops.element('ShellMITC4', tag, *q4, sec_tags[w['t']])
                 ele_nodes[tag] = q4; ele_kind[tag] = 'wall'
                 ele_w[tag] = GAMMA_C * w['t'] * L * (ts[i + 1] - ts[i]) * h / nv
-        if w['zb'] < 1e-3: wall_base.update(g[0])
+        if w['zb'] < 1e-3:
+            wall_base.update(g[0])
+            # base joints of this wall with its direction and line coordinate (line_shears)
+            dxy = w['b'] - w['a']; horiz = abs(dxy[0]) >= abs(dxy[1])
+            for t_ in g[0]:
+                base_line[t_] = ('X' if horiz else 'Y', float((w['a'][1] + w['b'][1]) / 2 if horiz else (w['a'][0] + w['b'][0]) / 2))
         for row in g: support.update(row)
     n_split = 0; n_spandrel = 0
     def _on_wall(p):
@@ -689,6 +699,14 @@ def analyse(model_path: str, *, connect='as_exported', snap_tol=0.20, target_el=
             V = -sum(ops.nodeReaction(t, dof) for t in base)
             out[f'wall_shear_share_{d}'] = -sum(ops.nodeReaction(t, dof) for t in wall_base) / V
             out[f'gwall_shear_share_{d}'] = -g_base(dof) / V
+            if line_shears:
+                lines = []   # [coordinate, shear] clusters of walls parallel to the load
+                for t_, (o_, c_) in sorted(base_line.items(), key=lambda kv: kv[1][1]):
+                    if o_ != d: continue
+                    v_ = -ops.nodeReaction(t_, dof)
+                    if lines and abs(c_ - lines[-1][0]) <= 0.4: lines[-1][1] += v_
+                    else: lines.append([c_, v_])
+                out[f'line_shear_{d}'] = [[round(c_, 3), round(v_ / V, 5)] for c_, v_ in lines]
             zr = max(masters); u_c = ops.nodeDisp(masters[zr], dof)
             roof = [t for t, p in xyz.items() if abs(p[2] - zr) < 1e-3]
             u_max = max(abs(ops.nodeDisp(t, dof)) for t in roof)
