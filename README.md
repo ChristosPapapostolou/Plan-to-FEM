@@ -14,7 +14,7 @@ writes one inspectable artefact:
 | Stage | Input | Output |
 |---|---|---|
 | 1. Segmentation | raster plan | binary wall mask |
-| 2. Vectorisation | wall mask | wall rectangles, metric scale recovered |
+| 2. Vectorisation | wall mask, drawing scale | wall rectangles in metres |
 | 3. Graph construction | rectangles | typed Edge-PSW-DW graph + structural grid |
 | 4. Enrichment | graph | shear-wall ratios on edges, columns on nodes |
 | 5. Export | enriched layout | ETABS/JSON finite element model |
@@ -40,6 +40,17 @@ members (no element path to the base), deflections, periods, wall shear shares,
 torsion ratios and the equilibrium error. `tools/opensees_batch.py` runs it over
 a directory of models. This is a linear plausibility check, not a code-compliant
 design.
+
+### Drawing scale
+
+Stage 2 takes the drawing scale from the user (`--scale`, m/px; for a sheet at 1:50 rendered at 63.5 dpi,
+0.020). A supplied scale is used as is; Stage 2 only warns when it gives a median wall thickness outside
+0.10–0.50 m. Without it, Stage 2 assumes 10 mm/px and corrects the scale from the
+length-weighted median wall thickness (0.20 m target, ±50% deadband), with a warning. That estimate suits
+drawings whose walls are close to 0.20 m. On ten real project drawings it was within 10% on 2 and wrong by a
+factor of 2 on houses with 0.28–0.35 m walls, which fall inside the deadband. `--calibrate` runs the
+correction even when a scale is given (the published behaviour, where `--scale` was only the starting value).
+The output records `scale_calibrated`.
 
 ### Joint connectivity and orientation
 
@@ -215,7 +226,7 @@ Running one plan end to end:
 
 ```bash
 python stages/stage_1/stage_1.py -i plan.png -o mask.png
-python stages/stage_2/stage_2.py -i mask.png -o floor.json
+python stages/stage_2/stage_2.py -i mask.png -o floor.json --scale 0.02   # drawing scale in m/px
 python stages/stage_2/consolidate.py -i floor.json -o consolidated.json
 python stages/stage_4/stage_4.py -i consolidated.json -o enriched.json
 python etabs/export.py -i enriched.json -o model_fem.json --stories 3 --floor-height 3.0

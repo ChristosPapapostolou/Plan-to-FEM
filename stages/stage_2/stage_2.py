@@ -1083,8 +1083,12 @@ class VectorizationPipeline:
                  min_segment_length_px=8, rdp_epsilon=2.0,
                  angle_snap_deg=5.0,
                  min_wall_thickness_m=0.04, max_wall_thickness_m=0.50,
-                 min_rect_length_m=0.08, merge_point_tol_m=0.05):
+                 min_rect_length_m=0.08, merge_point_tol_m=0.05,
+                 calibrate=True):
+        # calibrate: run the wall-thickness scale calibration (and the thickness-filter pre-check). The CLI
+        # turns it off when the user supplies --scale (revision decision D8): a known scale is used as is.
         self.scale = scale
+        self.calibrate = calibrate
         self.floor_height = floor_height
         self.cleaner = MaskCleaner(close_kernel_size, open_kernel_size,
                                     min_component_area)
@@ -1165,7 +1169,7 @@ class VectorizationPipeline:
                 if assembler.min_thick <= tm <= assembler.max_thick / CALIB_CLAMP[0]:
                     ths.append(tm)
                     lens.append(max(float(np.hypot(*(np.asarray(p2) - np.asarray(p1)))) * self.scale, 1e-3))
-        if ths:
+        if ths and self.calibrate:
             k_pre = max(CALIB_TARGET_M / length_weighted_median(ths, lens), CALIB_CLAMP[0])
             if k_pre < 1.0 - CALIB_DEADBAND:
                 self.prefilter_factor = k_pre
@@ -1247,7 +1251,19 @@ class VectorizationPipeline:
 
         # Auto-scale calibration MUST run before consolidation so the metric
         # gap tolerances act on true dimensions (else real doors get bridged).
-        data, _k = auto_calibrate_floor(data)
+        if self.calibrate:
+            data, _k = auto_calibrate_floor(data)
+        else:
+            # Supplied scale (D8): used as is; only flag a scale that gives implausible wall thicknesses.
+            rr = [r for w in data.get("walls", []) if not w.get("rejected") for r in w.get("rects", [])]
+            if rr:
+                t_med = length_weighted_median([float(r.get("thickness_m", 0.0)) for r in rr],
+                                               [max(float(r.get("length_m", 0.0)), 1e-3) for r in rr])
+                data["median_wall_thickness_m"] = round(t_med, 4)
+                if not 0.10 <= t_med <= 0.50:
+                    logger.warning("At the supplied scale (%.4f m/px) the median wall thickness is %.3f m, outside "
+                                   "0.10-0.50 m: check --scale", self.scale, t_med)
+        data["scale_calibrated"] = bool(self.calibrate)
         if getattr(self, "prefilter_factor", 1.0) != 1.0:
             data["thickness_prefilter_factor"] = round(self.prefilter_factor, 4)
 
@@ -1338,7 +1354,12 @@ def main():
     parser = argparse.ArgumentParser(
         description="Stage 2: Wall Vectorization (skeleton-based)")
     parser.add_argument("--input", "-i", type=str, default="C:\\Dev\\Plan_2_FEM_2026\\output_mask.png")
-    parser.add_argument("--scale", "-s", type=float, default=0.01)
+    parser.add_argument("--scale", "-s", type=float, default=None,
+                        help="Drawing scale in m/px. When given it is used as is (no calibration). When omitted, "
+                             "10 mm/px is assumed and corrected from the median wall thickness, with a warning")
+    parser.add_argument("--calibrate", action="store_true",
+                        help="Run the wall-thickness calibration even when --scale is given (the published "
+                             "behaviour: --scale was only the starting value)")
     parser.add_argument("--output-json", "-o", type=str,
                         default="floor_output.json")
     parser.add_argument("--output-vis", "-v", type=str,
@@ -1356,9 +1377,15 @@ def main():
         logger.info("Using synthetic demo mask")
         mask = create_demo_mask()
 
+    calibrate = args.calibrate or args.scale is None
+    if args.scale is None:
+        logger.warning("No --scale given: assuming 10 mm/px and estimating the scale from the median wall "
+                       "thickness (0.20 m target). On real drawings this estimate can be wrong by a factor of 2; "
+                       "supply the drawing scale with --scale (m/px).")
     pipe = VectorizationPipeline(
-        scale=args.scale,
+        scale=args.scale if args.scale is not None else 0.01,
         floor_height=args.floor_height,
+        calibrate=calibrate,
     )
 
     # Orientation: tracing, snapping and consolidation work along the image axes, so a drawing whose walls
