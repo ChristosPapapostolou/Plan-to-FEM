@@ -21,7 +21,11 @@ writes one inspectable artefact:
 
 A six-check heuristic module then scores the exported model for structural
 coherence: lateral-line count, stiffness eccentricity, beam support, slab span,
-column continuity and orphan nodes.
+column continuity (column lines grouped within 0.01 m) and orphan nodes.
+The report also classifies the lateral system torsionally, without scoring it (`torsion`): the
+torsional radius r of the storey-1 shear walls against the radius of gyration l_s of the slab
+(EN 1998-1 4.2.3.2(6)). A layout with r < l_s is torsionally flexible (EN 1998-1 5.2.2.1(6)), which
+calls for the lower behaviour factor of EN 1998-1 5.2.2.2; the pipeline does not change the layout for it.
 
 **The pipeline automates model generation, not structural design.** A coherence
 score of 1.0 means the six heuristic checks passed; it is not a statement of
@@ -40,7 +44,11 @@ design.
 ### Joint connectivity and orientation
 
 - `etabs/connect.py` merges member ends onto shared joints so that every member
-  has a load path; it is on by default (`--no-connect` disables it).
+  has a load path; it is on by default (`--no-connect` disables it). A beam
+  end snapped onto a wall divides the wall at that point, except within
+  0.30 m of the wall's end, where it goes to the end, so no sliver panels
+  are cut. Gravity-post requests within the 5 mm joint tolerance of each
+  other are placed as one column line.
 - Stages 2 and 4, the exporter and the coherence checks work in the principal
   frame of the wall layout, so plans drawn rotated on the sheet keep their wall
   directions; `--no-principal-frame` restores drawing-axis processing. For
@@ -70,6 +78,9 @@ Stage 4 selects shear walls by engineering rules; the GNN score only admits addi
 - Further walls are added longest first, skipping any that would push the eccentricity above 10%.
 - Balancing walls on the weak side may exceed the budget by 30%, or reach twice the budget while the eccentricity is
   above 20%.
+- The selector always reports r / l_s (`sw_selection.r_over_ls`). `--sw-torsion-check` adds piers while
+  r < l_s, up to `--sw-torsion-overshoot` times the budget (default 2). It is off by default: on the MSD
+  plans it reached r >= l_s on few of the flexible layouts.
 
 `--sw-selection legacy` reproduces the submitted selector: 2% of the bounding-box area, checked only before each pick,
 with stability and balancing walls added on top. On the ten evaluation plans it gave 1.8–4.8% wall area per direction.
@@ -79,7 +90,9 @@ with stability and balancing walls added on top. On the ten evaluation plans it 
 Columns are placed on a coarse structural grid: axes come only from wall clusters backed by at least
 2 m of wall and at least 3 m apart, and virtual axes keep every span at or below 6 m. The GNN's column
 predictions choose which unsupported grid intersections receive a column, and a span rule fills any
-remaining gap. A shear-wall pier becomes a column only if its length is at most four times its
+remaining gap along an axis. A slab-coverage rule then adds columns, at the nearest free grid
+intersection, until no slab point is farther than 4.5 m from a column or shear wall (`--slab-cover`;
+0 turns it off). It closes large bays that only non-structural partitions cross. A shear-wall pier becomes a column only if its length is at most four times its
 thickness (EN 1998-1 5.1.2); there are no extra columns at pier ends. After the joint-connectivity
 step every column, posts included, is sized from the floor area it actually carries. Each column in
 `model_fem.json` records the rule that placed it (`source`) and its tributary area (`trib_area_m2`).

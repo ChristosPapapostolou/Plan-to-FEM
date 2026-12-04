@@ -285,6 +285,7 @@ class ETABSExporter:
         column_sizing: str = "tributary",
         column_load_kpa: float = 12.0,
         gnn_snap_m: float = 1.0,
+        slab_cover_m: float = 4.5,
         slab_outline: str = "footprint",
         footprint_close_m: float = 3.0,
         facade_walls: str = "infill",
@@ -357,6 +358,10 @@ class ETABSExporter:
         self.column_sizing = column_sizing
         self.column_load_kpa = column_load_kpa
         self.gnn_snap_m = gnn_snap_m
+        # slab_cover_m > 0 (default 4.5 m, the slab_span warning level): coarse grid only; after the grid, GNN and
+        # span rules, columns are added until no slab
+        # point is farther than slab_cover_m from a column or shear wall (structural_grid.cover_slab)
+        self.slab_cover_m = slab_cover_m
         # Orientation: the pier, grid, beam and column rules work along two orthogonal plan axes.  With
         # principal_frame the plan is rotated into its dominant wall direction before the model is built
         # and the nodes are rotated back afterwards, so a rotated building is treated like an
@@ -679,6 +684,17 @@ class ETABSExporter:
             self.merge_stats = tot
             if isinstance(self.connect_stats, dict):
                 self.connect_stats["overlapping_beams"] = tot
+            if tot["lines"] and self.add_columns and self.connect_joints:
+                # the rebuilt chains can leave a beam end off the joint it was snapped to (a slightly tilted
+                # beam in the group): snap dangling ends again and drop the joints the merge left unused
+                try:
+                    from . import connect as _cn
+                except ImportError:
+                    import connect as _cn
+                s6 = _cn.connect_model(self)
+                n6 = _cn.drop_orphan_nodes(self)
+                if isinstance(self.connect_stats, dict):
+                    self.connect_stats["after_merge"] = dict(s6, orphan_nodes_removed=n6)
         if self.facade_walls == "infill" and self._facade_runs:
             self._assign_facade_loads()
         if self.add_columns:
@@ -1153,7 +1169,10 @@ class ETABSExporter:
             if (abs(n.x - x) < tol and abs(n.y - y) < tol
                     and abs(n.z - z) < tol):
                 return n
-        nid = f"N_{len(self.nodes)+1}"
+        k = len(self.nodes) + 1
+        while f"N_{k}" in self.nodes:          # unique also after drop_orphan_nodes has removed joints
+            k += 1
+        nid = f"N_{k}"
         n = Node3D(id=nid, x=round(x, 4), y=round(y, 4), z=round(z, 4))
         self.nodes[nid] = n
         return n
@@ -1875,6 +1894,10 @@ class ETABSExporter:
                                           float(c.get("size_m", self.col_size)))
                            for c in gnn_cols]
             logger.info("  grid columns: %d GNN-predicted points", len(res.columns))
+        if self.slab_cover_m and self.slab_cover_m > 0 and self.column_grid == "coarse":
+            add = sg.cover_slab(res, segs, res.columns, d_max=self.slab_cover_m, extra_supports=extra)
+            res.columns = res.columns + add
+            logger.info("  slab coverage (<= %.1f m): %d column(s) added", self.slab_cover_m, len(add))
         sg.size_all_columns(res, self.n_stories, fc_mpa=self.fc)
         self._grid = res
         self._grid_beam_lines = sg.beam_lines(res, segs, extra_supports=extra)
@@ -2620,6 +2643,9 @@ def main():
                         help="Floor load per storey for column sizing (kPa)")
     parser.add_argument("--gnn-snap", type=float, default=1.0,
                         help="Largest distance (m) from a GNN prediction to the grid candidate it selects")
+    parser.add_argument("--slab-cover", type=float, default=4.5,
+                        help="Coarse grid: add columns until no slab point is farther than this (m) from a column "
+                             "or shear wall (default 4.5 = the slab_span warning level; 0 = off, as submitted)")
     parser.add_argument("--slab-outline", default="footprint", choices=["footprint", "hull"],
                         help="'footprint' = building outline traced from the walls (default); "
                              "'hull' = convex hull of the wall end points (published)")
@@ -2709,6 +2735,7 @@ def main():
         column_sizing=args.column_sizing,
         column_load_kpa=args.column_load,
         gnn_snap_m=args.gnn_snap,
+        slab_cover_m=args.slab_cover,
         slab_outline=args.slab_outline,
         footprint_close_m=args.footprint_close,
         facade_walls=args.facade_walls,

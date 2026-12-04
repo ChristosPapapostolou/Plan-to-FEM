@@ -9,6 +9,8 @@ by an independent OpenSees solve: 16.6 % of beams floating in the median evaluat
                       moved onto the nearest support within `tol` (column joint > wall edge > other beam).
                       A wall edge receives a joint at the projection point and every pier panel of the
                       vertical stack is divided there; a supporting beam is divided at the projection point.
+                      A projection point within WALL_END_SNAP (0.30 m) of the panel's end goes to that end instead,
+                      so no sliver panel is cut (a 2.5 m wall became 2.38 + 0.03 + 0.09 m before this rule).
                       Sub-assemblies still without a path to the base receive posts at free ends and corners.
   2. support_joints : beam-to-beam joints within `tol` of a column or wall joint are merged onto it
                       (typically slab-outline corners a few mm off a wall corner); remaining unsupported joints
@@ -36,6 +38,18 @@ def _proj(p, a, b):
     t = float(np.clip((p - a) @ ab / L2, 0.0, 1.0))
     q = a + t * ab
     return float(np.linalg.norm(p - q)), t, q
+
+
+WALL_END_SNAP = 0.30   # m; a wall joint this close to a panel end is placed on the end (no sliver panels)
+
+
+def _snap_to_wall_end(exp, wp, q, end_snap: float = WALL_END_SNAP):
+    """Plan point q on panel wp's base line, moved to the nearer panel end when it lies within `end_snap` of it."""
+    a, b = _xyz(exp, wp.nodes[0])[:2], _xyz(exp, wp.nodes[1])[:2]
+    da, db = float(np.linalg.norm(q - a)), float(np.linalg.norm(q - b))
+    if min(da, db) <= end_snap:
+        return a if da <= db else b
+    return q
 
 
 def _split_panels_at(exp, q2, merge):
@@ -72,6 +86,18 @@ def _components(exp):
             par[f(wp.nodes[0])] = f(k)
     based = {f(k) for k, n in exp.nodes.items() if n.z <= exp.base_z + 1e-3}
     return f, based
+
+
+def _add_post(posts, x, y, story, tol: float = 0.005):
+    """Record a post request (plan point, highest storey) in `posts`.  Requests within `tol` (the node-merge
+    tolerance) of an earlier one are the same column line: they are combined, keeping the highest storey and the
+    coordinates of the request from that storey.  Rounded keys alone split lines that straddle a rounding boundary
+    (two runs 0.2 mm apart gave two stacks, one adopting the other's position at the lowest storey only)."""
+    for key, (top, px, py) in posts.items():
+        if abs(px - x) <= tol and abs(py - y) <= tol:
+            posts[key] = (story, x, y) if story > top else (top, px, py)
+            return
+    posts[(round(x, 3), round(y, 3))] = (story, x, y)
 
 
 def _post_stack(exp, x, y, top, near: float = 0.005, source: str = "post"):
@@ -133,6 +159,7 @@ def connect_model(exp, tol: float = 0.20, merge: float = 0.005) -> dict:
                         if d < bw[0]: bw = (d, (wp, q))
                     if bw[1] is not None:
                         wp, q = bw[1]
+                        q = _snap_to_wall_end(exp, wp, q)
                         st["wall_splits"] += _split_panels_at(exp, q, merge)
                         target = exp._get_or_create_node(q[0], q[1], p[2]).id
                         wall_nodes = {n for w in exp.wall_panels for n in w.nodes}
@@ -249,9 +276,9 @@ def support_joints(exp, tol: float = 0.20, merge: float = 0.005) -> dict:
             bl, br, tr, tl = (_xyz(exp, n) for n in wp.nodes)
             if abs(tl[2] - p[2]) > 1e-3 and abs(bl[2] - p[2]) > 1e-3: continue
             d, t, q = _proj(p[:2], bl[:2], br[:2])
-            if d < bw[0]: bw = (d, q)
+            if d < bw[0]: bw = (d, (wp, q))
         if bw[1] is not None:
-            q = bw[1]
+            q = _snap_to_wall_end(exp, *bw[1])
             st["wall_splits"] += _split_panels_at(exp, q, merge)
             tgt = exp._get_or_create_node(q[0], q[1], p[2]).id
             if tgt != nid:
@@ -275,9 +302,7 @@ def support_joints(exp, tol: float = 0.20, merge: float = 0.005) -> dict:
         p = _xyz(exp, nid)
         story = int(round((p[2] - exp.base_z) / exp.floor_h)) - 1
         if story < 0: continue
-        key = (round(p[0], 3), round(p[1], 3))
-        prev = stacks.get(key)
-        stacks[key] = (max(prev[0], story) if prev else story, float(p[0]), float(p[1]))
+        _add_post(stacks, float(p[0]), float(p[1]), story)
     exp._in_repair = True
     for top, x, y in stacks.values():
         _post_stack(exp, x, y, top, source="post_corner")
@@ -350,9 +375,7 @@ def limit_spans(exp, max_span: float = 6.0, near: float = 1.0) -> dict:
                     seg = np.linalg.norm(np.diff(P[:, :2], axis=0), axis=1); s = np.r_[0, np.cumsum(seg)]
             story = int(round((q[2] - exp.base_z) / exp.floor_h)) - 1
             if story < 0: continue
-            key = (round(float(q[0]), 3), round(float(q[1]), 3))
-            prev = posts.get(key)
-            posts[key] = (max(prev[0], story) if prev else story, float(q[0]), float(q[1]))
+            _add_post(posts, float(q[0]), float(q[1]), story)
     exp._in_repair = True
     for top, x, y in posts.values():
         _post_stack(exp, x, y, top, source="post_span")

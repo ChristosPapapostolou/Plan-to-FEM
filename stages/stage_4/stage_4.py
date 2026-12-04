@@ -716,7 +716,9 @@ class ShearWallSelector:
                  gnn_prior: float = 0.50, max_ecc_frac: float = 0.10,
                  target_sw_ratio: float = 0.02, sw_min_t: float = 0.15,
                  selection: str = "budget", partition_max_t: float = 0.125,
-                 sw_cap_t: float = 0.25, max_overshoot: float = 1.3, cap_anchors: bool = True):
+                 sw_cap_t: float = 0.25, max_overshoot: float = 1.3, cap_anchors: bool = True,
+                 torsion_check: bool = False, max_torsion_add: int = 6,
+                 torsion_overshoot: float = 2.0):
         # gnn_prior 0.50: since the v2 checkpoint the gnn_score is a
         # CALIBRATED SW probability (dedicated logit), not the old inflated
         # mean-ratio score -- 0.25 would admit nearly everything.
@@ -752,6 +754,12 @@ class ShearWallSelector:
         # shortened by the same factor (each to at least min_len and longer than 4 b_w), measured from the wall's end
         # at the building corner. The rest of the wall stays an ordinary (non-shear) wall.
         self.cap_anchors = cap_anchors
+        # torsion check (budget selection): after balancing, add piers while the torsional radius is below the
+        # radius of gyration of the floor, r < l_s (EN 1998-1 4.2.3.2(6)), within torsion_overshoot x budget per
+        # direction and without raising the stiffness eccentricity. The ratio min(r_x, r_y) / l_s is always reported.
+        self.torsion_check = torsion_check
+        self.max_torsion_add = max_torsion_add
+        self.torsion_overshoot = torsion_overshoot
 
     def select(self, floor: dict, epreds: dict) -> dict:
         if self.selection == "budget":
@@ -950,6 +958,7 @@ class ShearWallSelector:
         plan_lo, plan_hi = all_pts.min(axis=0), all_pts.max(axis=0)
         plan_size = np.maximum(plan_hi - plan_lo, 1e-6)
         plan_mid = (plan_lo + plan_hi) / 2.0
+        l_s = self._radius_of_gyration(all_pts)
         # a pier with l_w <= 4 b_w is a column (EN 1998-1 5.1.2; the exporter models it as one), not a shear wall
         is_wall = lambda g: g["len"] > 4.0 * engineering_thickness(g["t"], True)  # noqa: E731
         runs = [g for g in self._group_runs(rects) if is_wall(g)]
@@ -1088,12 +1097,65 @@ class ShearWallSelector:
             selected_runs[g["run"]] = g
             used[orient] += area(g)
             n_balanced += 1
+
+        # torsional radius vs radius of gyration (EN 1998-1 4.2.3.2(6)), k ~ t_struct L^3 per pier
+        kfun = lambda g: self._t_struct(g["t"]) * g["len"] ** 3  # noqa: E731
+
+        def _r_ratio(gs):
+            H = [g for g in gs if g["orient"] == "H"]; V = [g for g in gs if g["orient"] == "V"]
+            if not H or not V or l_s <= 0:
+                return 0.0
+            kx = np.array([kfun(g) for g in H]); ky = np.array([kfun(g) for g in V])
+            ys = float(np.average([g["c"][1] for g in H], weights=kx))
+            xs = float(np.average([g["c"][0] for g in V], weights=ky))
+            kt = float(np.sum(kx * (np.array([g["c"][1] for g in H]) - ys) ** 2)
+                       + np.sum(ky * (np.array([g["c"][0] for g in V]) - xs) ** 2))
+            return min(np.sqrt(kt / kx.sum()), np.sqrt(kt / ky.sum())) / l_s
+
+        def _max_ecc(gs):
+            e = 0.0
+            for orient, ax in (("H", 1), ("V", 0)):
+                sv = [g for g in gs if g["orient"] == orient]
+                if sv:
+                    k = np.array([max(g["t"], 0.05) * g["len"] ** 3 for g in sv])
+                    e = max(e, abs(float(np.average([g["c"][ax] for g in sv], weights=k)) - plan_mid[ax]) / plan_size[ax])
+            return e
+
+        n_torsion = 0
+        r_before = _r_ratio(list(selected_runs.values()))
+        if self.torsion_check and selected_runs:
+            for _ in range(self.max_torsion_add):
+                sv = list(selected_runs.values())
+                cur = _r_ratio(sv)
+                if cur >= 1.0:
+                    break
+                e_lim = max(self.max_ecc_frac, _max_ecc(sv)) + 1e-9
+                best = None
+                for g in runs:
+                    if (g["run"] in selected_runs or g["len"] < self.min_len
+                            or used.get(g["orient"], 0.0) + area(g) > self.torsion_overshoot * budget):
+                        continue
+                    new = _r_ratio(sv + [g])
+                    if new <= cur + 1e-6 or _max_ecc(sv + [g]) > e_lim:
+                        continue
+                    gain = (min(new, 1.0) - cur) / max(area(g), 1e-6)
+                    if best is None or gain > best[0]:
+                        best = (gain, g)
+                if best is None:
+                    break
+                g = best[1]
+                selected_runs[g["run"]] = g
+                used[g["orient"]] = used.get(g["orient"], 0.0) + area(g)
+                n_torsion += 1
+        r_after = _r_ratio(list(selected_runs.values()))
         info = dict(plan_area_m2=round(plan_area, 2), target=self.target_sw_ratio,
                     ratio_x=round(used.get("H", 0.0) / plan_area, 4), ratio_y=round(used.get("V", 0.0) / plan_area, 4),
                     n_partitions=len(rects_all) - len(rects), n_partitions_promoted=int(n_promoted),
                     n_balanced=n_balanced,
                     residual_ecc=None if residual is None else round(float(residual), 4),
-                    anchor_cap=self.cap_anchors, n_anchors_trimmed=int(n_trimmed))
+                    anchor_cap=self.cap_anchors, n_anchors_trimmed=int(n_trimmed),
+                    l_s_m=round(float(l_s), 3), r_over_ls_before=round(float(r_before), 4),
+                    r_over_ls=round(float(r_after), 4), torsion_check=self.torsion_check, n_torsion=n_torsion)
         logger.info("  SW budget: plan %.1f m2, target %.2f%%, X %.2f%%, Y %.2f%%, %d partition rect(s) excluded, "
                     "%d balancing pier(s)", plan_area, 100 * self.target_sw_ratio, 100 * info["ratio_x"],
                     100 * info["ratio_y"], info["n_partitions"], n_balanced)
@@ -1113,6 +1175,25 @@ class ShearWallSelector:
                     n_exterior=sum(1 for g in selected_runs.values() if g["ext"]),
                     eccentricity_m=round(ecc_m, 3), rect_pier=rect_pier, budget=info,
                     sw_extent={rid: e for rid, e in extent.items() if rid in selected})
+
+    @staticmethod
+    def _radius_of_gyration(pts):
+        """l_s of the floor: sqrt(I_p / A) of the convex hull of the wall end points about its centroid (uniform mass)."""
+        try:
+            from scipy.spatial import ConvexHull
+            P = pts[ConvexHull(pts).vertices]
+        except Exception:
+            lo, hi = pts.min(axis=0), pts.max(axis=0)
+            return float(np.sqrt(((hi[0] - lo[0]) ** 2 + (hi[1] - lo[1]) ** 2) / 12.0))
+        x, y = P[:, 0], P[:, 1]; x1, y1 = np.roll(x, -1), np.roll(y, -1)
+        cr = x * y1 - x1 * y
+        A = cr.sum() / 2.0
+        if abs(A) < 1e-9:
+            return 0.0
+        cx = ((x + x1) * cr).sum() / (6 * A); cy = ((y + y1) * cr).sum() / (6 * A)
+        ixx = ((y ** 2 + y * y1 + y1 ** 2) * cr).sum() / 12.0 - A * cy ** 2
+        iyy = ((x ** 2 + x * x1 + x1 ** 2) * cr).sum() / 12.0 - A * cx ** 2
+        return float(np.sqrt(abs((ixx + iyy) / A)))
 
     @staticmethod
     def _trim_run(g, length, plan_mid, extent):
@@ -1250,7 +1331,8 @@ class StructuralEnrichmentPipeline:
     def __init__(self, *, sw_threshold=0.05,
                  seismic_zone=2, soil_type=2, proximity_tol=0.10,
                  sw_min_len_m=1.5, sw_long_len_m=2.0, sw_gnn_prior=0.50,
-                 sw_target_ratio=None, sw_selection="budget", sw_partition_max_t=0.125, sw_cap_anchors=True):
+                 sw_target_ratio=None, sw_selection="budget", sw_partition_max_t=0.125, sw_cap_anchors=True,
+                 sw_torsion_check=False, sw_torsion_overshoot=2.0):
         self.sw_thresh = sw_threshold
         self.sz = seismic_zone
         self.st = soil_type
@@ -1264,6 +1346,8 @@ class StructuralEnrichmentPipeline:
         self.sw_selection = sw_selection
         self.sw_partition_max_t = sw_partition_max_t
         self.sw_cap_anchors = sw_cap_anchors
+        self.sw_torsion_check = sw_torsion_check
+        self.sw_torsion_overshoot = sw_torsion_overshoot
         self.gnn = GNNEP4() if HAS_TORCH else None
         self.rene = RENERegressor() if HAS_TORCH else None
         self.rene_loaded = False   # the RENE regressor is garbage until trained
@@ -1396,7 +1480,9 @@ class StructuralEnrichmentPipeline:
                                      target_sw_ratio=self.sw_target_ratio,
                                      selection=self.sw_selection,
                                      partition_max_t=self.sw_partition_max_t,
-                                     cap_anchors=self.sw_cap_anchors)
+                                     cap_anchors=self.sw_cap_anchors,
+                                     torsion_check=self.sw_torsion_check,
+                                     torsion_overshoot=self.sw_torsion_overshoot)
         sel = selector.select(floor, epreds)
         sw_ids = sel["sw_rect_ids"]
         rect_pier = sel.get("rect_pier", {})
@@ -1877,6 +1963,11 @@ def main():
     ap.add_argument("--sw-no-anchor-cap", action="store_true",
                     help="Budget selection: let the two anchor walls per direction exceed the budget at full length "
                          "(rc7 behaviour); by default they are shortened to fit it")
+    ap.add_argument("--sw-torsion-check", action="store_true",
+                    help="Budget selection: after balancing, add piers until the torsional radius reaches the radius "
+                         "of gyration of the floor (r >= l_s, EN 1998-1 4.2.3.2(6)), within --sw-torsion-overshoot")
+    ap.add_argument("--sw-torsion-overshoot", type=float, default=2.0,
+                    help="Torsion check: largest shear-wall quantity per direction, as a multiple of the budget")
     ap.add_argument("--sw-threshold", type=float, default=0.10,
                     help="Score threshold for shear-wall classification (default: 0.10)")
     ap.add_argument("--no-principal-frame", action="store_true",
@@ -1922,6 +2013,8 @@ def main():
         sw_selection=args.sw_selection,
         sw_partition_max_t=args.sw_partition_max_t,
         sw_cap_anchors=not args.sw_no_anchor_cap,
+        sw_torsion_check=args.sw_torsion_check,
+        sw_torsion_overshoot=args.sw_torsion_overshoot,
     )
     if args.gnn_model and HAS_TORCH and os.path.exists(args.gnn_model):
         pipe.load_gnn(args.gnn_model)

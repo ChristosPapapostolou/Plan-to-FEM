@@ -12,6 +12,9 @@ Checks:
   4. slab_span          max clear distance from slab interior to a support
   5. column_continuity  columns stack through all stories
   6. orphan_nodes       nodes not referenced by any element
+Reported, not scored:
+  torsion               torsional radius vs radius of gyration (EN 1998-1 4.2.3.2(6)):
+                        r < l_s -> torsionally flexible (5.2.2.1(6))
 
 Usage:
   python etabs/sanity.py -i model_fem.json -o sanity_report.json
@@ -244,6 +247,77 @@ def check_eccentricity(model, nodes, *, warn_frac=0.10, fail_frac=0.20):
                 suggestion=sugg)
 
 
+def _slab_mass_props(model, nodes, story=0):
+    """Area, centroid and polar radius of gyration l_s of the storey slab (uniform mass over its outlines)."""
+    A = Sx = Sy = Ixx = Iyy = 0.0           # about the origin, summed over the slab blocks
+    for sl in model.get("slabs", []):
+        if sl.get("story") != story:
+            continue
+        P = [nodes[i][:2] for i in sl.get("nodes", []) if i in nodes]
+        if len(P) < 3:
+            continue
+        P = np.vstack(P); x, y = P[:, 0], P[:, 1]; x1, y1 = np.roll(x, -1), np.roll(y, -1)
+        cr = x * y1 - x1 * y
+        a = cr.sum() / 2.0
+        s = 1.0 if a >= 0 else -1.0         # orientation-independent
+        A += s * a
+        Sx += s * ((x + x1) * cr).sum() / 6.0; Sy += s * ((y + y1) * cr).sum() / 6.0
+        Ixx += s * ((y ** 2 + y * y1 + y1 ** 2) * cr).sum() / 12.0
+        Iyy += s * ((x ** 2 + x * x1 + x1 ** 2) * cr).sum() / 12.0
+    if A < 1e-9:
+        return None
+    c = np.array([Sx / A, Sy / A])
+    Ip = Ixx + Iyy - A * float(c @ c)
+    return A, c, float(np.sqrt(max(Ip, 0.0) / A))
+
+
+def _wall_k(L, t, H, stiffness):
+    """Lateral stiffness of a pier, up to the factor E: flexural t*L^3 (as check_eccentricity), or shear-flexible
+    cantilever over the building height H, k = [H^3/(3EI) + kappa*H/(GA)]^-1 with I = tL^3/12, A = tL,
+    G = 0.4E, kappa = 1.2."""
+    if stiffness == "flexural" or H <= 0:
+        return t * L ** 3
+    return 1.0 / (4.0 * H ** 3 / (t * L ** 3) + 3.0 * H / (t * L))
+
+
+def torsion_classification(model, nodes, *, ecc_frac=0.30, stiffness="shear"):
+    """Torsional classification of the lateral system, EN 1998-1 4.2.3.2(6) and 5.2.2.1(6).
+
+    Storey-1 shear walls at pier level; pier stiffness shear-flexible over the building height (default) or
+    flexural k ~ t*L^3 (stiffness="flexural", as check_eccentricity). Torsional radii
+    r_x = sqrt(K_theta / K_y), r_y = sqrt(K_theta / K_x) about the stiffness centre; l_s = polar radius of gyration
+    of the slab (uniform mass). The system is torsionally flexible if min(r_x, r_y) < l_s (a lower behaviour factor
+    in EN 1998-1 5.2.2.2); the torsional part of plan regularity also needs e_0 <= 0.30 r in both directions.
+    Reported, not scored: it classifies the layout rather than flagging an export error."""
+    segs = _merge_collinear(_story_panels(model, nodes, 0, sw_only=True))
+    mp = _slab_mass_props(model, nodes, 0)
+    H = [(p1, p2, t) for p1, p2, t in segs if _orient(p1, p2) == "H"]
+    V = [(p1, p2, t) for p1, p2, t in segs if _orient(p1, p2) == "V"]
+    if mp is None or not H or not V:
+        return dict(r_over_ls=None, flexible=None, regular=None,
+                    detail="no slab or no shear wall in one direction: not classified")
+    _A, cm, l_s = mp
+    Hb = float(sum(st.get("height", 0.0) for st in model.get("stories", [])))
+    kx = np.array([_wall_k(np.linalg.norm(p2 - p1), t, Hb, stiffness) for p1, p2, t in H])   # resist X, act at y
+    ky = np.array([_wall_k(np.linalg.norm(p2 - p1), t, Hb, stiffness) for p1, p2, t in V])   # resist Y, act at x
+    yh = np.array([(p1[1] + p2[1]) / 2 for p1, p2, _t in H])
+    xv = np.array([(p1[0] + p2[0]) / 2 for p1, p2, _t in V])
+    cr = np.array([np.average(xv, weights=ky), np.average(yh, weights=kx)])
+    kt = float(np.sum(kx * (yh - cr[1]) ** 2) + np.sum(ky * (xv - cr[0]) ** 2))
+    r_x, r_y = np.sqrt(kt / ky.sum()), np.sqrt(kt / kx.sum())
+    e0x, e0y = abs(cr[0] - cm[0]), abs(cr[1] - cm[1])
+    ratio = float(min(r_x, r_y) / l_s) if l_s > 0 else None
+    flexible = bool(ratio is not None and ratio < 1.0)
+    regular = bool(not flexible and e0x <= ecc_frac * r_x and e0y <= ecc_frac * r_y)
+    return dict(r_over_ls=None if ratio is None else round(ratio, 4), stiffness=stiffness, r_x_m=round(float(r_x), 3),
+                r_y_m=round(float(r_y), 3), l_s_m=round(l_s, 3), e0x_m=round(float(e0x), 3),
+                e0y_m=round(float(e0y), 3), flexible=flexible, regular=regular,
+                detail=f"r_x={r_x:.2f} m, r_y={r_y:.2f} m, l_s={l_s:.2f} m (min r / l_s = {ratio:.2f}); "
+                       f"e0x={e0x:.2f} m, e0y={e0y:.2f} m -> "
+                       + ("torsionally flexible (r < l_s)" if flexible else
+                          "torsionally regular" if regular else f"not flexible, but e0 > {ecc_frac:.2f} r"))
+
+
 def _beam_support_distance(model, nodes, *, tol=0.20):
     """Every beam end must land on a column, a wall top edge, or another beam."""
     beams = [fm for fm in model.get("frame_members", [])
@@ -392,20 +466,45 @@ def check_slab_span(model, nodes, *, max_span=6.0, grid=0.5):
                        f"(warn>{warn_at:.1f}, fail>{fail_at:.1f})")
 
 
+COL_LINE_TOL = 0.01   # m, column-line clustering tolerance in check_column_continuity
+
+
 def check_column_continuity(model, nodes):
     """Columns should exist at the same plan position on every story."""
     n_stories = len(model.get("stories", [])) or 1
-    locs: dict[tuple, set] = {}
+    # Column lines are clustered with a tolerance of COL_LINE_TOL (twice the exporter's 5 mm node-merge
+    # tolerance); rounding to 0.01 m split lines whose storeys differ by a fraction of a millimetre across a
+    # rounding boundary.
+    pts = []
     for fm in model.get("frame_members", []):
         if fm.get("type") != "column":
             continue
         n = nodes.get(fm["start_node"])
         if n is None:
             continue
-        key = (round(float(n[0]), 2), round(float(n[1]), 2))
-        locs.setdefault(key, set()).add(int(fm.get("story", 0)))
+        pts.append((float(n[0]), float(n[1]), int(fm.get("story", 0))))
+    par = list(range(len(pts)))
 
-    broken = [k for k, st in locs.items() if len(st) != n_stories]
+    def _f(i):
+        while par[i] != i:
+            par[i] = par[par[i]]
+            i = par[i]
+        return i
+
+    cell: dict[tuple, list] = {}
+    for i, (x, y, _s) in enumerate(pts):
+        cx, cy = int(math.floor(x / COL_LINE_TOL)), int(math.floor(y / COL_LINE_TOL))
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                for j in cell.get((cx + dx, cy + dy), []):
+                    if abs(pts[j][0] - x) <= COL_LINE_TOL and abs(pts[j][1] - y) <= COL_LINE_TOL:
+                        par[_f(i)] = _f(j)
+        cell.setdefault((cx, cy), []).append(i)
+    locs: dict[int, set] = {}
+    for i, (_x, _y, st) in enumerate(pts):
+        locs.setdefault(_f(i), set()).add(st)
+
+    broken = [(round(pts[r][0], 2), round(pts[r][1], 2)) for r, st in locs.items() if len(st) != n_stories]
     status = PASS if not broken else WARN if len(broken) <= 2 else FAIL
     return dict(name="column_continuity", status=status,
                 value=dict(locations=len(locs), discontinuous=len(broken)),
@@ -458,6 +557,7 @@ def run_checks(model: dict, *, max_span=6.0, principal_frame=True) -> dict:
         n_warn=n_warn, n_fail=n_fail,
         frame_angle_deg=round(frame_deg, 3),
         checks=checks,
+        torsion=torsion_classification(model, nodes),
     )
 
 
@@ -491,6 +591,7 @@ def main():
         print(f"  [{flag}] {c['name']:20s} {c['detail']}")
         if c.get("suggestion"):
             print(f"         -> {c['suggestion']}")
+    print(f"  [INFO] {'torsion':20s} {report['torsion']['detail']}")
     print("-" * 64)
     print(f"  score = {report['score']:.2f}  "
           f"(pass={report['n_pass']}, warn={report['n_warn']}, "

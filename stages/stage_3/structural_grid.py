@@ -438,6 +438,72 @@ def select_columns(res: GridResult, segments: list[Segment], proposals, *,
     return _dedup_columns(kept + span_cols, min_col_spacing)
 
 
+def cover_slab(res: GridResult, segments: list[Segment], columns: list[ColumnPoint], *,
+               d_max: float, grid: float = 0.5, sw_only_support: bool = True,
+               extra_supports: list | None = None, max_add: int = 200) -> list[ColumnPoint]:
+    """Slab coverage rule: add columns until no slab point is farther than `d_max` from a vertical support.
+
+    The span rule works along grid axes only, so a bay bounded by supports on all sides but crossed by no
+    supported axis (e.g. a large room whose partitions are not structural) keeps an unsupported interior.
+    The slab (footprint polygons, else the convex hull) is sampled every `grid`; the supports are the given
+    columns and the shear walls (plus `extra_supports`), sampled every 0.5 m.  While the farthest sample is more
+    than `d_max` from every support, a column is added at the free grid intersection nearest to it (so the
+    beam rule ties it in along both axes), or, if no intersection lies within `d_max` of it, at its projection
+    on the nearest axis.  Returns the added columns (reason "cover").
+    """
+    from matplotlib.path import Path as _P
+    from scipy.spatial import cKDTree
+    polys = res.footprint if res.footprint else ([res.hull] if res.hull is not None else [])
+    G = []
+    for poly in polys:
+        P = np.asarray(poly, float)
+        lo, hi = P.min(axis=0), P.max(axis=0)
+        gx, gy = np.arange(lo[0] + grid / 2, hi[0], grid), np.arange(lo[1] + grid / 2, hi[1], grid)
+        if len(gx) and len(gy):
+            pts = np.stack(np.meshgrid(gx, gy), axis=-1).reshape(-1, 2)
+            G.append(pts[_P(P).contains_points(pts)])
+    G = np.vstack(G) if G else np.zeros((0, 2))
+    sw = [s for s in segments if s.is_sw] if sw_only_support else segments
+    sup = [c.xy() for c in columns]
+    for s in (sw if sw else segments) + list(extra_supports or []):
+        sup.extend(_sample_segment(s, step=0.5))
+    if not len(G) or not sup:
+        return []
+    dist, _ = cKDTree(np.vstack(sup)).query(G)
+    used = {(round(c.x, 3), round(c.y, 3)) for c in columns}
+    cand = np.array([c for c in res.candidates if (round(c[0], 3), round(c[1], 3)) not in used], float).reshape(-1, 2)
+    added = []
+    for _ in range(max_add):
+        k = int(np.argmax(dist))
+        if dist[k] <= d_max:
+            break
+        w = G[k]
+        pt = None
+        if len(cand):
+            dc = np.linalg.norm(cand - w, axis=1)
+            j = int(np.argmin(dc))
+            if dc[j] <= d_max:
+                pt = cand[j]; cand = np.delete(cand, j, axis=0)
+        if pt is None:
+            best = None
+            for axes, ci in ((res.axes_x, 0), (res.axes_y, 1)):
+                for ax in axes:
+                    d = abs(w[ci] - ax.offset)
+                    if best is None or d < best[0]:
+                        best = (d, ci, ax.offset)
+            pt = w.copy()
+            if best is not None and best[0] <= d_max:
+                pt[best[1]] = best[2]
+            if not res.inside(pt, tol=0.10):
+                pt = w
+        new = np.linalg.norm(G - pt, axis=1)
+        if dist[k] - min(dist[k], new[k]) < 0.05:     # no progress at the worst point: stop rather than loop
+            break
+        dist = np.minimum(dist, new)
+        added.append(ColumnPoint(float(pt[0]), float(pt[1]), "cover"))
+    return added
+
+
 def _sample_segment(s: Segment, step: float = 0.5) -> list[np.ndarray]:
     n = max(2, int(s.length / step) + 1)
     return [s.p1 + t * (s.p2 - s.p1) for t in np.linspace(0, 1, n)]
@@ -481,7 +547,7 @@ def _fill_span_gaps(ax_x, ax_y, support_pts, res: GridResult, *,
 
 def _dedup_columns(cols: list[ColumnPoint], min_spacing: float) -> list[ColumnPoint]:
     # priority: grid / gnn > span > pier_end (grid columns are the "real" ones)
-    prio = {"grid": 0, "gnn": 0, "span": 1, "pier_end": 2}
+    prio = {"grid": 0, "gnn": 0, "span": 1, "cover": 1, "pier_end": 2}
     cols = sorted(cols, key=lambda c: prio.get(c.reason, 9))
     kept: list[ColumnPoint] = []
     for c in cols:
