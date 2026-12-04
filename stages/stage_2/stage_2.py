@@ -768,9 +768,21 @@ def _merge_axis_segments(segs, orient, lateral_tol_m, gap_tol_m):
     return out
 
 
-def auto_calibrate_floor(data: dict, *, target_thickness_m: float = 0.20,
-                         deadband: float = 0.50,
-                         clamp: tuple = (0.2, 6.0)):
+CALIB_TARGET_M = 0.20
+CALIB_DEADBAND = 0.50
+CALIB_CLAMP = (0.2, 6.0)
+
+
+def length_weighted_median(values, weights):
+    order = np.argsort(values)
+    v = np.asarray(values, float)[order]
+    cum = np.cumsum(np.asarray(weights, float)[order])
+    return float(v[int(np.searchsorted(cum, cum[-1] / 2.0))])
+
+
+def auto_calibrate_floor(data: dict, *, target_thickness_m: float = CALIB_TARGET_M,
+                         deadband: float = CALIB_DEADBAND,
+                         clamp: tuple = CALIB_CLAMP):
     """
     Auto-calibrate the drawing scale from the length-weighted MEDIAN wall
     thickness (residential walls are ~0.20 m).
@@ -1104,6 +1116,7 @@ class VectorizationPipeline:
         logger.info("Stage 2.3-2.4: Skeleton tracing & wall assembly")
         assembler = WallAssembler(**self.assembler_kwargs)
         accepted, rejected = 0, 0
+        traced = []   # (bbox, refined segments, thicknesses px) per component, assembled after the pre-check below
 
         for ci, (sub_mask, bbox, area) in enumerate(components):
             bx, by, bw, bh = bbox
@@ -1117,10 +1130,7 @@ class VectorizationPipeline:
                 # Fallback: treat as single rectangle via bounding box
                 segments = self._bbox_fallback(sub_mask, bw, bh)
                 if not segments:
-                    rejected += 1
-                    wall = Wall(rejected=True,
-                                rejection_reason="no skeleton segments")
-                    floor.walls.append(wall)
+                    traced.append((bbox, None, None))
                     continue
 
             # Measure thickness for each segment using the GLOBAL dist map
@@ -1138,9 +1148,38 @@ class VectorizationPipeline:
                 p2_ref = gp2_ref - np.array([bx, by])
                 refined_segments.append((p1_ref, p2_ref, path))
                 thicknesses.append(t)
+            traced.append((bbox, refined_segments, thicknesses))
 
-            # Assemble wall
-            wall = assembler.assemble(refined_segments, thicknesses, (bx, by))
+        # Thickness-filter pre-check. The assembler drops segments outside [min, max] wall thickness at the ASSUMED
+        # scale, before auto_calibrate_floor corrects the scale. On a drawing finer than assumed (e.g. 5 mm/px read
+        # as 10 mm/px) the real walls look thicker than max_wall_thickness_m (0.50 m) and are dropped, so the
+        # calibration never sees them and the scale stays wrong. Here the length-weighted median thickness is taken
+        # from all traced segments (upper limit relaxed by the calibration's largest downscale); if the calibration
+        # would scale the drawing down beyond its deadband, the thickness limits are applied at that corrected
+        # scale. Drawings within the deadband or coarser than assumed are assembled exactly as before.
+        self.prefilter_factor = 1.0
+        ths, lens = [], []
+        for _bbox, segs, tks in traced:
+            for (p1, p2, _), t in zip(segs or [], tks or []):
+                tm = t * self.scale
+                if assembler.min_thick <= tm <= assembler.max_thick / CALIB_CLAMP[0]:
+                    ths.append(tm)
+                    lens.append(max(float(np.hypot(*(np.asarray(p2) - np.asarray(p1)))) * self.scale, 1e-3))
+        if ths:
+            k_pre = max(CALIB_TARGET_M / length_weighted_median(ths, lens), CALIB_CLAMP[0])
+            if k_pre < 1.0 - CALIB_DEADBAND:
+                self.prefilter_factor = k_pre
+                assembler.max_thick /= k_pre
+                assembler.min_thick /= k_pre
+                logger.info("Thickness filter applied at the corrected scale (x%.2f): walls %.2f-%.2f m at the "
+                            "assumed scale", k_pre, assembler.min_thick, assembler.max_thick)
+
+        for bbox, segs, tks in traced:
+            if segs is None:
+                rejected += 1
+                floor.walls.append(Wall(rejected=True, rejection_reason="no skeleton segments"))
+                continue
+            wall = assembler.assemble(segs, tks, (bbox[0], bbox[1]))
             if wall.rejected:
                 rejected += 1
             else:
@@ -1209,6 +1248,8 @@ class VectorizationPipeline:
         # Auto-scale calibration MUST run before consolidation so the metric
         # gap tolerances act on true dimensions (else real doors get bridged).
         data, _k = auto_calibrate_floor(data)
+        if getattr(self, "prefilter_factor", 1.0) != 1.0:
+            data["thickness_prefilter_factor"] = round(self.prefilter_factor, 4)
 
         # De-fragment: merge collinear same-wall rects into continuous walls so
         # downstream stages (graph, shear-wall logic, FEM) see real walls.
