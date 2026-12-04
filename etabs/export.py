@@ -127,7 +127,7 @@ class Slab:
     id: str = ""
     nodes: list = field(default_factory=list)  # boundary node IDs (CCW)
     section: str = ""
-    thickness_m: float = 0.15
+    thickness_m: float = 0.20
     story: int = 0
     diaphragm: str = ""
 
@@ -187,7 +187,7 @@ class SlabSection:
     """A concrete floor slab section (shell)."""
     name: str = ""
     material: str = "CONC"
-    thickness_m: float = 0.15
+    thickness_m: float = 0.20
 
     def to_dict(self):
         return {"name": self.name, "material": self.material,
@@ -263,7 +263,9 @@ class ETABSExporter:
         beam_mode: str = "perimeter_sw",
         beam_width_m: float = 0.30,
         beam_depth_m: float = 0.50,
-        slab_thickness_m: float = 0.15,
+        slab_thickness_m: float = 0.20,
+        sdl_kpa: float = 3.0,
+        live_kpa: float = 2.0,
         wall_mode: str = "structural",
         add_columns: bool = True,
         max_pier_len_m: float = 3.0,
@@ -283,7 +285,7 @@ class ETABSExporter:
         column_source: str = "hybrid",
         pier_columns: str = "ec8",
         column_sizing: str = "tributary",
-        column_load_kpa: float = 12.0,
+        column_load_kpa: float = 16.0,
         gnn_snap_m: float = 1.0,
         slab_cover_m: float = 4.5,
         slab_outline: str = "footprint",
@@ -417,6 +419,11 @@ class ETABSExporter:
         self.beam_width_m = beam_width_m
         self.beam_depth_m = beam_depth_m
         self.slab_thickness_m = slab_thickness_m
+        # Floor loads (revision 2026-12): written to model_fem.json metadata and read by tools/opensees_check.py.
+        # Defaults follow Greek residential practice (0.20 m slab, g_k 3.0 kPa incl.
+        # partitions, q_k 2.0 kPa); the submitted models used 0.15 m, 1.5 kPa, 2.0 kPa.
+        self.sdl_kpa = sdl_kpa
+        self.live_kpa = live_kpa
         # Columns: short shear-wall piers (< col_max_len_m) are modelled as
         # columns rather than stubby walls; long piers get boundary columns at
         # their ends; the building perimeter gets corner columns.  This gives a
@@ -2419,6 +2426,8 @@ class ETABSExporter:
                             "pier_columns": self.pier_columns, "sizing": self.column_sizing,
                             "load_kpa": self.column_load_kpa},
                 "concrete": self.concrete_model,
+                "floor_loads": {"slab_thickness_m": self.slab_thickness_m, "sdl_kpa": self.sdl_kpa,
+                                "live_kpa": self.live_kpa, "psi2": 0.3},
                 "sw_max_thickness_m": self.sw_max_t,
                 "n_sw_panels_capped": self.n_sw_capped,
                 "overlapping_walls": dict(merged=self.merge_overlapping_walls, **self.wall_merge_stats),
@@ -2606,8 +2615,13 @@ def main():
                         help="Beam width in meters")
     parser.add_argument("--beam-depth", type=float, default=0.50,
                         help="Beam depth in meters")
-    parser.add_argument("--slab-thickness", type=float, default=0.15,
-                        help="Floor slab thickness in meters")
+    parser.add_argument("--slab-thickness", type=float, default=0.20,
+                        help="Floor slab thickness in meters (default 0.20; submitted models 0.15)")
+    parser.add_argument("--sdl", type=float, default=3.0,
+                        help="Superimposed dead load on the slab, finishes and partitions (kPa; default 3.0, "
+                             "submitted models 1.5). Written to the model for the solver check")
+    parser.add_argument("--live", type=float, default=2.0,
+                        help="Imposed floor load (kPa; default 2.0, EN 1991-1-1 category A)")
     parser.add_argument("--no-columns", action="store_true",
                         help="Skip column generation (wall-only model)")
     parser.add_argument("--max-pier-len", type=float, default=3.0,
@@ -2639,8 +2653,9 @@ def main():
     parser.add_argument("--column-sizing", default="tributary", choices=["tributary", "legacy"],
                         help="'tributary' = every column sized from the area it carries in the exported "
                              "model (default); 'legacy' = axis-spacing rule for grid columns, --col-size for others")
-    parser.add_argument("--column-load", type=float, default=12.0,
-                        help="Floor load per storey for column sizing (kPa)")
+    parser.add_argument("--column-load", type=float, default=16.0,
+                        help="Floor load per storey for column sizing (kPa; default 16 = 1.35(25 t + SDL) + 1.5 live "
+                             "at the default loads, plus about 2 kPa for beams and walls; submitted models 12)")
     parser.add_argument("--gnn-snap", type=float, default=1.0,
                         help="Largest distance (m) from a GNN prediction to the grid candidate it selects")
     parser.add_argument("--slab-cover", type=float, default=4.5,
@@ -2716,6 +2731,8 @@ def main():
         beam_width_m=args.beam_width,
         beam_depth_m=args.beam_depth,
         slab_thickness_m=args.slab_thickness,
+        sdl_kpa=args.sdl,
+        live_kpa=args.live,
         wall_mode=args.walls,
         add_columns=not args.no_columns,
         max_pier_len_m=args.max_pier_len,

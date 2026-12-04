@@ -128,6 +128,12 @@ meshes crossed without shared joints. `--keep-overlapping-walls` keeps them.
 Concrete is C30/37 to EN 1992-1-1 (Ecm = 33,000 MPa from Table 3.1, α = 1.0e-5/K, 25 kN/m³). The submitted
 models used the ACI expression E = 4700√fc = 25,743 MPa and α = 5.5e-6 (`--concrete aci`).
 
+Floor loads follow Greek residential practice: a 0.20 m slab (`--slab-thickness`), 3.0 kPa of finishes and
+partitions (`--sdl`) and 2.0 kPa live load (`--live`, EN 1991-1-1 category A); the seismic mass is G + 0.3Q. The
+submitted models used a 0.15 m slab and 1.5 kPa. The loads are written to the model
+(`metadata.floor_loads`) and the OpenSees check reads them from there. Columns are sized for 16 kPa per storey
+(`--column-load`; the submitted models used 12).
+
 Shear walls are modelled at most 0.25 m thick (`--sw-max-thickness`, default 0.25). The drawn thickness of an
 external wall includes insulation and finishes (0.3–0.5 m on many drawings). It is still used to select walls,
 for pier and column geometry, and for the weight of non-structural walls, but the structural section of a shear
@@ -135,7 +141,7 @@ wall is capped. `--sw-max-thickness 0` uses the drawn thickness, as the submitte
 
 The published model is Stage 4 with `--sw-selection legacy`, then the exporter with `--published-columns
 --slab-outline hull --facade-walls drop --keep-overlapping-beams --keep-overlapping-walls --concrete aci
---sw-max-thickness 0`.
+--sw-max-thickness 0 --slab-thickness 0.15 --sdl 1.5 --column-load 12`.
 
 The ETABS push (`push_to_etabs`) has not been run against ETABS for this revision.
 

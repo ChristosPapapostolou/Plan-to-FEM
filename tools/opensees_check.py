@@ -22,14 +22,16 @@ Idealization (kept close to the ETABS export described in the paper):
     seismic mass (slab + SDL + 0.3 live + self-weight of the storey) lumped at the master node
   * slab gravity load distributed to the vertical-support nodes of each storey (nearest node, 0.25 m grid)
   * base nodes (z < 1 mm) fully fixed
-Units: kN, m, s, t.  Loads: concrete 25 kN/m3; SDL 1.5 kPa; live 2.0 kPa; seismic mass G + 0.3 Q.
+Units: kN, m, s, t.  Loads: concrete 25 kN/m3; seismic mass G + 0.3 Q. SDL and live load are read from the model
+(metadata.floor_loads, written by the exporter since 2026-12: 3.0 / 2.0 kPa by default); models without it, such as
+the submitted ones, use SDL 1.5 kPa and live 2.0 kPa.
 """
 from __future__ import annotations
 import json, math, sys, time
 import numpy as np
 
 G_ACC, GAMMA_C = 9.81, 25.0
-SDL, LIVE, PSI2 = 1.5, 2.0, 0.3
+SDL, LIVE, PSI2 = 1.5, 2.0, 0.3   # fallback for models without metadata.floor_loads (the submitted models)
 GRAV_EI = 0.001     # flexural stiffness factor of the struts that idealize a gravity-only wall panel
 SLIVER_M = 0.02     # wall panels shorter than this are collapsed onto one joint line instead of meshed
 
@@ -66,7 +68,7 @@ def _seg_proj(p, a, b):
 
 def analyse(model_path: str, *, connect='as_exported', snap_tol=0.20, target_el=0.75, elf_coeff=0.10, slab_load='members',
             e_mpa=None, crack=1.0, beam_sub=1, acc_ecc=0.0, audit_mesh=False, conform=False, spandrel_h=0.0,
-            line_shears=False) -> dict:
+            line_shears=False, sdl=None, live=None) -> dict:
     """Revision options (defaults reproduce the published check):
       e_mpa      : concrete modulus override in MPa (e.g. 33000 = EC2 Ecm of C30/37, the export default since the
                    revision; the submitted models carry 25,743 MPa = 4700 sqrt(fc))
@@ -88,7 +90,9 @@ def analyse(model_path: str, *, connect='as_exported', snap_tol=0.20, target_el=
                    to the load grouped by their line (within 0.4 m)
       spandrel_h : depth (m) given to beams that span an opening between two collinear wall piers (coupling
                    beams), with the wall thickness as width: a spandrel/lintel bound (R1 M9c). 0 = storey tie beam
-                   section as exported"""
+                   section as exported
+      sdl, live  : override the superimposed dead and live floor loads (kPa). By default they are read from
+                   the model's metadata.floor_loads, else 1.5 / 2.0 kPa (the submitted models)"""
     import openseespy.opensees as ops
     t0 = time.time()
     M = json.load(open(model_path))
@@ -497,8 +501,12 @@ def analyse(model_path: str, *, connect='as_exported', snap_tol=0.20, target_el=
         P = np.array([nodes[n] for n in sl['nodes']])
         slabs.setdefault(round(P[:, 2].mean(), 3), []).append(P[:, :2])
     slab_t = M['slab_sections'][0]['thickness_m'] if M.get('slab_sections') else 0.15
-    q_mass = GAMMA_C * slab_t + SDL + PSI2 * LIVE
-    q_grav = GAMMA_C * slab_t + SDL + LIVE
+    fl = (M.get('metadata') or {}).get('floor_loads') or {}
+    sdl = float(sdl if sdl is not None else fl.get('sdl_kpa', SDL))
+    live = float(live if live is not None else fl.get('live_kpa', LIVE))
+    psi2 = float(fl.get('psi2', PSI2))
+    q_mass = GAMMA_C * slab_t + sdl + psi2 * live
+    q_grav = GAMMA_C * slab_t + sdl + live
     masters, smass, W_slab, A_floor, ext = {}, {}, 0.0, 0.0, {}
     beam_load = {}; beams_at = {}
     for e, en in ele_nodes.items():
@@ -574,6 +582,7 @@ def analyse(model_path: str, *, connect='as_exported', snap_tol=0.20, target_el=
                n_frame=sum(1 for e in ele_nodes if ele_kind[e] not in ('wall', 'gwall')), n_dof=6 * len(xyz), H=H,
                n_stories=len(levels), floor_area_m2=A_floor, W_gravity_kN=W_wall + W_frame + W_slab + W_facade)
     out['W_seismic_kN'] = sum(smass.values()) * G_ACC
+    out['floor_loads'] = dict(slab_t_m=slab_t, sdl_kpa=sdl, live_kpa=live, psi2=psi2, q_mass_kpa=q_mass)
 
     def _setup():
         ops.wipeAnalysis()
