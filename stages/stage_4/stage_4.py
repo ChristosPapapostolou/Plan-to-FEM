@@ -719,9 +719,10 @@ class ShearWallSelector:
                  sw_cap_t: float = 0.25, max_overshoot: float = 1.3, cap_anchors: bool = True,
                  torsion_check: bool = False, max_torsion_add: int = 6,
                  torsion_overshoot: float = 2.0):
-        # gnn_prior 0.50: since the v2 checkpoint the gnn_score is a
-        # CALIBRATED SW probability (dedicated logit), not the old inflated
-        # mean-ratio score -- 0.25 would admit nearly everything.
+        # gnn_prior 0.50: since the v2 checkpoint the gnn_score is the sigmoid of a
+        # dedicated SW logit, not the old inflated mean-ratio score -- 0.25 would
+        # admit nearly everything. It is a raw score, not a calibrated probability
+        # (held-out ECE 0.064 before / 0.042 after temperature scaling, WS-D).
         self.min_len = min_len_m
         self.long_frac = long_frac      # keep walls >= frac of the longest in-dir
         self.min_per_dir = min_per_dir  # min shear walls per direction
