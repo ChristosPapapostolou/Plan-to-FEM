@@ -843,6 +843,10 @@ def auto_calibrate_floor(data: dict, *, target_thickness_m: float = CALIB_TARGET
 
 
 PRINCIPAL_TOL_DEG = 5.0
+# Smoothing of the mask before its edge directions are read (px). On a raw binary mask the edges of a skewed wall are
+# pixel staircases whose gradients point along the image axes, which pulls the estimate towards 0 deg (an 8 deg skew
+# read as 0-0.5 deg on Stage-1 masks). With sigma 5 px the estimate recovers about 97% of the skew.
+PRINCIPAL_SMOOTH_PX = 5.0
 
 
 def _floor_dominant_angle(floor) -> float:
@@ -895,8 +899,10 @@ def consolidate_wall_rects(floor: dict, **kw) -> dict:
 
 def mask_principal_angle(mask) -> float:
     """Dominant wall direction of a binary mask (deg, in (-45, 45], image axes) from the
-    magnitude-weighted circular mean of 4*phi over the edge gradient directions."""
+    magnitude-weighted circular mean of 4*phi over the edge gradient directions of the smoothed mask."""
     m = (mask > 127).astype(np.float32)
+    if PRINCIPAL_SMOOTH_PX > 0:
+        m = cv2.GaussianBlur(m, (0, 0), PRINCIPAL_SMOOTH_PX)
     gx = cv2.Sobel(m, cv2.CV_32F, 1, 0, ksize=3); gy = cv2.Sobel(m, cv2.CV_32F, 0, 1, ksize=3)
     mag = np.hypot(gx, gy); sel = mag > 1e-3
     if not sel.any():
