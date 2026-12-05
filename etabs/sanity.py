@@ -7,7 +7,8 @@ quantitative evaluation metric for the GNN-generated layouts.
 
 Checks:
   1. lateral_lines      >= 2 lateral-resisting SW lines in BOTH directions
-  2. eccentricity       stiffness centre vs geometric centre (k ~ t*L^3)
+  2. eccentricity       stiffness centre vs geometric centre (pier stiffness shear-flexible over the
+                        building height by default; flexural k ~ t*L^3 as an option)
   3. beam_support       every beam end lands on a column / wall / other beam
   4. slab_span          max clear distance from slab interior to a support
   5. column_continuity  columns stack through all stories
@@ -190,9 +191,15 @@ def _merge_collinear(segs, *, off_tol=0.20, gap_tol=0.20):
     return out
 
 
-def check_eccentricity(model, nodes, *, warn_frac=0.10, fail_frac=0.20):
-    """Stiffness centre (k ~ t*L^3 per direction, PIER level) vs plan centre."""
+def check_eccentricity(model, nodes, *, warn_frac=0.10, fail_frac=0.20, stiffness="shear"):
+    """Stiffness centre (per direction, PIER level) vs plan centre.
+
+    Pier stiffness: stiffness="shear" (default) is a shear-flexible cantilever over the building height
+    (_wall_k; as torsion_classification), so squat piers are not overweighted by L^3; stiffness="flexural" is
+    k ~ t*L^3, the measure the shear-wall selector balances on (the check before the revision). The 10% / 20%
+    bands are triage thresholds, not EN 1998-1 criteria (see torsion_classification for those)."""
     segs = _merge_collinear(_story_panels(model, nodes, 0, sw_only=True))
+    Hb = float(sum(st.get("height", 0.0) for st in model.get("stories", [])))
     slab_pts = []
     for sl in model.get("slabs", []):
         if sl.get("story") == 0:
@@ -214,7 +221,7 @@ def check_eccentricity(model, nodes, *, warn_frac=0.10, fail_frac=0.20):
     x_cr = y_cr = 0.0
     for p1, p2, t in segs:
         L = float(np.linalg.norm(p2 - p1))
-        k = t * L ** 3
+        k = _wall_k(L, t, Hb, stiffness)
         c = (p1 + p2) / 2
         if _orient(p1, p2) == "H":       # resists X -> y position
             kx_sum += k
@@ -240,7 +247,8 @@ def check_eccentricity(model, nodes, *, warn_frac=0.10, fail_frac=0.20):
                 f"(or add columns) to re-centre stiffness")
     return dict(name="eccentricity", status=status,
                 value={k: round(v, 4) for k, v in ecc.items()},
-                detail=f"stiffness ecc: " +
+                stiffness="flexural" if stiffness == "flexural" or Hb <= 0 else "shear",
+                detail=f"stiffness ecc ({'t L^3' if stiffness == 'flexural' or Hb <= 0 else 'shear-flexible'}): " +
                        ", ".join(f"{k}={100*v:.1f}%" for k, v in ecc.items()) +
                        f" of plan dim (warn>{100*warn_frac:.0f}%, "
                        f"fail>{100*fail_frac:.0f}%)",
@@ -534,14 +542,14 @@ def check_orphan_nodes(model, nodes):
 # runner
 # =============================================================================
 
-def run_checks(model: dict, *, max_span=6.0, principal_frame=True) -> dict:
+def run_checks(model: dict, *, max_span=6.0, principal_frame=True, ecc_stiffness="shear") -> dict:
     nodes = _nodes_xyz(model)
     frame_deg = 0.0
     if principal_frame:
         nodes, frame_deg = _principal_frame(model, nodes)
     checks = [
         check_lateral_lines(model, nodes),
-        check_eccentricity(model, nodes),
+        check_eccentricity(model, nodes, stiffness=ecc_stiffness),
         check_beam_support(model, nodes),
         check_slab_span(model, nodes, max_span=max_span),
         check_column_continuity(model, nodes),
@@ -569,6 +577,9 @@ def main():
     ap.add_argument("--max-span", type=float, default=6.0)
     ap.add_argument("--no-principal-frame", action="store_true",
                     help="Classify walls along the drawing axes (behaviour before the orientation fix)")
+    ap.add_argument("--ecc-stiffness", choices=("shear", "flexural"), default="shear",
+                    help="Pier stiffness in the eccentricity check: shear-flexible cantilever (default) or t*L^3 "
+                         "(the check before the revision)")
     ap.add_argument("--strict", action="store_true",
                     help="Exit with code 1 if any check fails")
     args = ap.parse_args()
@@ -576,7 +587,8 @@ def main():
 
     with open(args.input) as f:
         model = json.load(f)
-    report = run_checks(model, max_span=args.max_span, principal_frame=not args.no_principal_frame)
+    report = run_checks(model, max_span=args.max_span, principal_frame=not args.no_principal_frame,
+                        ecc_stiffness=args.ecc_stiffness)
 
     out = args.output or os.path.join(
         os.path.dirname(os.path.abspath(args.input)), "sanity_report.json")
