@@ -89,3 +89,17 @@ ran them. Then:
   comparison with the published CubiCasa5K wall results (R1 M11).
 - The "corpus is unseen" overlap argument is withdrawn (R1 m17). The checkpoint is now trained on CubiCasa5K
   train, and test is held out by construction.
+
+## Deployed result (2026-12-06)
+
+Seed 0 stopped early after 44 epochs. The best val micro IoU, 0.8008, was reached at epoch 29.
+`best.pth` (sha256 `f62b6c68a10a6c180009e7956a0eda95d39d47b3477303afd8bcd43a767baa13`) is deployed as
+`stages/stage_1/stage1_cc5k_mitb4_s0.pth`. On the 387 test plans it scores:
+
+| Protocol, threshold 0.4 | Published checkpoint | Retrained (s0) |
+|---|---|---|
+| Paper protocol, 512 px: Dice / IoU | 0.7436 / 0.5919 | 0.8881 / 0.7988 |
+| Deployment protocol, full resolution: Dice / IoU | 0.7144 / 0.5557 | 0.8596 / 0.7537 |
+
+`stage_1.py` loads the retrained checkpoint by default. Set `PLAN2FEM_S1_WEIGHTS` to the published file to
+reproduce the submitted results.
