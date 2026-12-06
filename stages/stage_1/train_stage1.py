@@ -376,7 +376,8 @@ def cmd_train(a):
         st = torch.load(state_p, map_location=device, weights_only=False)
         model.load_state_dict(st["model"]); opt.load_state_dict(st["opt"]); sched.load_state_dict(st["sched"])
         scaler.load_state_dict(st["scaler"]); start, best, bad, hist = st["epoch"] + 1, st["best"], st["bad"], st["hist"]
-        torch.set_rng_state(st["rng_torch"]); np.random.set_state(st["rng_np"]); random.setstate(st["rng_py"])
+        # map_location=device moves the saved CPU generator state to the GPU; set_rng_state needs a CPU ByteTensor
+        torch.set_rng_state(st["rng_torch"].cpu()); np.random.set_state(st["rng_np"]); random.setstate(st["rng_py"])
         log.info("resumed after epoch %d (best val IoU %.4f)", st["epoch"], best)
 
     for ep in range(start, a.epochs + 1):
