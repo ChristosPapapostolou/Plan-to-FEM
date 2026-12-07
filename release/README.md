@@ -45,8 +45,8 @@ them, and checksums for the trained checkpoints.
 
 ## Checkpoints
 
-- `stages/stage_1/stage1_cc5k_mitb4_s0.pth` — 257.3 MB, `sha256:f62b6c68a10a6c18…` (deployed; retrained with
-  `stages/stage_1/train_stage1.py`, see `stages/stage_1/RETRAIN.md`)
+- `stages/stage_1/stage1_cc5k_mitb4_mo_s0.pth` — 257.3 MB, `sha256:ffecc7a34ec1c1fb…` (deployed; retrained with
+  `stages/stage_1/train_stage1.py --label wall_minus_openings`, see `stages/stage_1/RETRAIN.md`)
 - `stages/stage_1/mitunet_finetune_a6_mit_b4_tversky_8864_28E.pth` — 257.4 MB, `sha256:9c56c86723b0b509…` (submitted version; select it with `PLAN2FEM_S1_WEIGHTS`)
 - `train/gnn_multi1.pt` — 0.1 MB, `sha256:4d6645885bf13790…`
 - `train/gnn_multi.pt` — 0.1 MB, `sha256:3297ae799f276749…`

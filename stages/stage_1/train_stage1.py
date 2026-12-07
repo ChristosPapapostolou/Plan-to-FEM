@@ -8,7 +8,12 @@ format, so stage_1.py loads it unchanged.
 Data and labels
   CubiCasa5K, official train.txt / val.txt / test.txt (4,199 / 399 / 399 folders). Input image F1_scaled.png.
   Ground truth: the polygons of every <g class="Wall"> in model.svg, with the full SVG transform chain, filled.
-  This is the label definition used for the published Stage-1 numbers (release/analysis/eval_cubicasa.py).
+  This is the label definition used for the published Stage-1 numbers (release/analysis/eval_cubicasa.py), and it is
+  the CubiCasa5K convention: a wall polygon runs through the doors and windows set in it.
+  --label wall_minus_openings clears the polygons of every <g class="Door ..."> and <g class="Window ..."> from that
+  mask, so that openings are gaps, as Stage 3 expects (it detects openings as gaps of >= 0.40 m in the wall mask).
+  The deployed checkpoint is trained with this label. The sample gate below is computed on the full wall mask, so both
+  labels use the same samples.
   A sample is used only if it passes the same geometric gate as the evaluation: >= 500 wall pixels, <= 2% of the
   polygon vertices outside the image, wall area 0.5-45% of the image. Every excluded folder is listed with its reason
   in the manifest (answers R1 m17 for the test split).
@@ -20,8 +25,8 @@ Subcommands
   eval     score any checkpoint (e.g. the published one) on a split with the paper protocol and the deployment protocol
 
 Typical use (GPU machine, from the repository root):
-  python stages/stage_1/train_stage1.py prepare --root <path>/cubicasa5k --cache runs/stage1_cache --jobs 8
-  python stages/stage_1/train_stage1.py train   --root <path>/cubicasa5k --cache runs/stage1_cache --out runs/stage1_s0 --seed 0
+  python stages/stage_1/train_stage1.py prepare --root <path>/cubicasa5k --cache runs/stage1_cache_mo --label wall_minus_openings --jobs 8
+  python stages/stage_1/train_stage1.py train   --root <path>/cubicasa5k --cache runs/stage1_cache_mo --out runs/stage1_mo_s0 --seed 0
   python stages/stage_1/train_stage1.py eval    --root <path>/cubicasa5k --weights stages/stage_1/mitunet_finetune_a6_mit_b4_tversky_8864_28E.pth --out runs/stage1_published
 See stages/stage_1/RETRAIN.md.
 """
@@ -56,6 +61,8 @@ DEPLOY_THR = 0.4                         # stage_1.py PROB_THRESHOLD
 EVAL_THRS = (0.4, 0.5)
 MIN_WALL_PX, MAX_OVERFLOW, AREA_LO, AREA_HI = 500, 0.02, 0.005, 0.45   # gate of eval_cubicasa.py
 SPLITS = ("train", "val", "test")
+LABELS = ("wall", "wall_minus_openings")
+OPENING_CLASSES = ("Door", "Window")
 I3 = np.eye(3, dtype=np.float64)
 
 
@@ -95,13 +102,13 @@ def _elem_matrix(node) -> np.ndarray:
     return M
 
 
-def wall_polygons(svg_path: str) -> list[np.ndarray]:
-    """Wall polygons of every floor in image coordinates (F1_scaled.png shows all floors of the sheet)."""
-    doc = minidom.parse(svg_path)
+def class_polygons(doc, classes) -> list[np.ndarray]:
+    """The polygon that is a direct child of every <g> whose first class word is in `classes`, in image coordinates
+    (full transform chain). Doors and windows are children of their wall group and carry their own footprint polygon."""
     out = []
     for g in doc.getElementsByTagName("g"):
-        cls = g.getAttribute("class")
-        if cls != "Wall" and not cls.startswith("Wall "):
+        cls = g.getAttribute("class").split()
+        if not cls or cls[0] not in classes:
             continue
         poly = next((ch for ch in g.childNodes if getattr(ch, "tagName", None) == "polygon"), None)
         if poly is None:
@@ -114,7 +121,12 @@ def wall_polygons(svg_path: str) -> list[np.ndarray]:
     return out
 
 
-def load_sample(root: str, rel: str):
+def wall_polygons(svg_path: str, doc=None) -> list[np.ndarray]:
+    """Wall polygons of every floor in image coordinates (F1_scaled.png shows all floors of the sheet)."""
+    return class_polygons(doc or minidom.parse(svg_path), ("Wall",))
+
+
+def load_sample(root: str, rel: str, label: str = "wall"):
     """Returns (image_bgr, full-resolution wall mask uint8 0/255, info). image/mask are None if the sample is excluded;
     info['reason'] then says why."""
     d = os.path.join(root, *rel.split("/"))
@@ -124,7 +136,9 @@ def load_sample(root: str, rel: str):
         info["reason"] = "no F1_scaled.png"; return None, None, info
     H, W = img.shape[:2]; info.update(H=H, W=W)
     try:
-        polys = wall_polygons(os.path.join(d, "model.svg"))
+        doc = minidom.parse(os.path.join(d, "model.svg"))
+        polys = wall_polygons("", doc)
+        openings = class_polygons(doc, OPENING_CLASSES) if label == "wall_minus_openings" else []
     except Exception as e:  # noqa: BLE001
         info["reason"] = f"svg parse error: {e!r}"[:200]; return None, None, info
     if not polys:
@@ -142,6 +156,10 @@ def load_sample(root: str, rel: str):
         info["reason"] = "walls outside the image"; return None, None, info
     if not AREA_LO <= area <= AREA_HI:
         info["reason"] = f"wall area fraction {area:.3f} outside [{AREA_LO}, {AREA_HI}]"; return None, None, info
+    if openings:
+        for p in openings:
+            cv2.fillPoly(gt, [np.round(p).astype(np.int32)], 0)
+        info.update(n_openings=len(openings), label_px=int((gt > 0).sum()))
     info["used"] = True
     return img, gt, info
 
@@ -164,8 +182,8 @@ def _safe(rel: str) -> str:
 
 # ----------------------------------------------------------------------------- prepare
 def _prep_one(job):
-    root, cache, split, rel = job
-    img, gt, info = load_sample(root, rel)
+    root, cache, split, rel, label = job
+    img, gt, info = load_sample(root, rel, label)
     if img is not None:
         # same resize as deployment (albumentations Resize = bilinear) and evaluation (mask: nearest)
         cv2.imwrite(os.path.join(cache, split, "img", _safe(rel) + ".png"),
@@ -184,8 +202,8 @@ def cmd_prepare(a):
             ids = ids[:a.limit]
         t0 = time.time()
         with Pool(a.jobs) as pool:
-            infos = pool.map(_prep_one, [(a.root, a.cache, split, r) for r in ids], chunksize=8)
-        man = dict(split=split, split_file_sha256=sha256(os.path.join(a.root, f"{split}.txt")),
+            infos = pool.map(_prep_one, [(a.root, a.cache, split, r, a.label) for r in ids], chunksize=8)
+        man = dict(split=split, label=a.label, split_file_sha256=sha256(os.path.join(a.root, f"{split}.txt")),
                    n_listed=len(ids), n_used=sum(i["used"] for i in infos),
                    gate=dict(min_wall_px=MIN_WALL_PX, max_overflow=MAX_OVERFLOW, area=[AREA_LO, AREA_HI]),
                    excluded=[i for i in infos if not i["used"]], samples=infos)
@@ -365,9 +383,11 @@ def cmd_train(a):
     cfg = dict(args=vars(a), device=device, amp=amp, n_train=len(tr), n_val=len(va), steps_per_epoch=steps_per_epoch,
                select="val micro IoU at threshold %.2f (deployment)" % DEPLOY_THR, environment=environment(),
                manifests={s: {k: v for k, v in json.load(open(os.path.join(a.cache, f"manifest_{s}.json"))).items()
-                              if k in ("n_listed", "n_used", "split_file_sha256", "gate")} for s in SPLITS
+                              if k in ("label", "n_listed", "n_used", "split_file_sha256", "gate")} for s in SPLITS
                           if os.path.exists(os.path.join(a.cache, f"manifest_{s}.json"))})
+    cfg["label"] = json.load(open(os.path.join(a.cache, "manifest_train.json"))).get("label", "wall")
     json.dump(cfg, open(os.path.join(a.out, "config.json"), "w"), indent=1, default=str)
+    log.info("label %s", cfg["label"])
     log.info("train %d / val %d samples, %s, amp=%s, %d steps/epoch", len(tr), len(va), device, amp, steps_per_epoch)
 
     start, best, bad, hist = 1, -1.0, 0, []
@@ -424,7 +444,7 @@ def cmd_train(a):
     json.dump(summary, open(os.path.join(a.out, "summary.json"), "w"), indent=1)
     log.info("best val micro IoU %.4f at epoch %d; best.pth sha256 %s", best, summary["best_epoch"], summary["best_sha256"])
     if not a.no_test:
-        a.weights, a.split = best_p, "test"
+        a.weights, a.split, a.label = best_p, "test", cfg["label"]
         cmd_eval(a, device=device)
 
 
@@ -447,7 +467,7 @@ def cmd_eval(a, device=None):
     paper, deploy, excluded, per = Counts(), Counts((DEPLOY_THR,)), [], []
     t0 = time.time()
     for k, rel in enumerate(ids):
-        img, gt, info = load_sample(a.root, rel)
+        img, gt, info = load_sample(a.root, rel, getattr(a, "label", "wall"))
         if img is None:
             excluded.append(info); continue
         H, W = gt.shape
@@ -461,6 +481,7 @@ def cmd_eval(a, device=None):
         if (k + 1) % 50 == 0:
             print(f"  {k + 1}/{len(ids)} ({time.time() - t0:.0f}s)", flush=True)
     res = dict(weights=os.path.abspath(a.weights), weights_sha256=sha256(a.weights), split=a.split,
+               label=getattr(a, "label", "wall"),
                split_file_sha256=sha256(os.path.join(a.root, f"{a.split}.txt")), n_listed=len(ids),
                n_used=len(per), excluded=excluded, paper_protocol_512=paper.result(),
                deployment_protocol_full_res=deploy.result(), environment=environment())
@@ -468,7 +489,7 @@ def cmd_eval(a, device=None):
     json.dump(res, open(p, "w"), indent=1, default=str)
     with open(os.path.join(a.out, f"eval_{a.split}_per_image.csv"), "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(per[0]) if per else ["id"]); w.writeheader(); w.writerows(per)
-    print(json.dumps({k: res[k] for k in ("split", "n_listed", "n_used", "paper_protocol_512",
+    print(json.dumps({k: res[k] for k in ("split", "label", "n_listed", "n_used", "paper_protocol_512",
                                            "deployment_protocol_full_res")}, indent=1))
     print(f"excluded {len(excluded)}: " + "; ".join(f"{e['id']} ({e['reason']})" for e in excluded))
     print(f"-> {p}")
@@ -485,6 +506,8 @@ def main(argv=None):
     p.add_argument("--splits", nargs="+", default=list(SPLITS), choices=SPLITS)
     p.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 2) - 1))
     p.add_argument("--limit", type=int, default=0, help="only the first N folders per split (smoke test)")
+    p.add_argument("--label", default="wall", choices=LABELS,
+                   help="wall: CubiCasa5K wall polygons (through openings); wall_minus_openings: doors and windows cleared")
 
     p = sub.add_parser("train", help="train on train, select on val, score on test")
     p.add_argument("--root", required=True); p.add_argument("--cache", required=True); p.add_argument("--out", required=True)
@@ -510,6 +533,7 @@ def main(argv=None):
     p = sub.add_parser("eval", help="score a checkpoint on a split (paper and deployment protocols)")
     p.add_argument("--root", required=True); p.add_argument("--weights", required=True); p.add_argument("--out", required=True)
     p.add_argument("--split", default="test", choices=SPLITS)
+    p.add_argument("--label", default="wall", choices=LABELS, help="ground truth to score against (see prepare)")
     p.add_argument("--device", default=None)
     p.add_argument("--no-amp", action="store_true")
     p.add_argument("--limit", type=int, default=0)

@@ -9,10 +9,10 @@ from albumentations.pytorch import ToTensorV2
 
 # ── config ───────────────────────────────────────────────────────────────────
 DEVICE        = "cuda" if torch.cuda.is_available() else "cpu"
-# Retrained on the CubiCasa5K training split (train_stage1.py, seed 0, best val epoch 29; see RETRAIN.md).
-# PLAN2FEM_S1_WEIGHTS selects another checkpoint, e.g. the published
+# Retrained on the CubiCasa5K training split with the wall-minus-openings label (train_stage1.py, seed 0,
+# best val epoch 34; see RETRAIN.md). PLAN2FEM_S1_WEIGHTS selects another checkpoint, e.g. the published
 # stages/stage_1/mitunet_finetune_a6_mit_b4_tversky_8864_28E.pth, to reproduce the submitted results.
-WEIGHTS_PATH  = os.environ.get("PLAN2FEM_S1_WEIGHTS", "stages/stage_1/stage1_cc5k_mitb4_s0.pth")
+WEIGHTS_PATH  = os.environ.get("PLAN2FEM_S1_WEIGHTS", "stages/stage_1/stage1_cc5k_mitb4_mo_s0.pth")
 IMAGE_PATH    = "images/plan_05.png"
 
 PROB_THRESHOLD     = 0.4    # lower than default 0.5 → more detections before filtering
