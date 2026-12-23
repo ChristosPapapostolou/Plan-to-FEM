@@ -22,8 +22,16 @@ SOFTWARE.
 
 ---
 
-This licence covers the source code, the trained network weights and the
-derived results in this repository. It does not extend to the third-party
-datasets used in the accompanying paper (StructGAN, CubiCasa5K and Modified
-Swiss Dwellings), none of which is redistributed here; each remains under the
-terms of its original authors. See release/DATA_AVAILABILITY.md.
+This licence covers the source code, the graph-network weights (train/*.pt)
+and the derived results in this repository. It does not cover:
+
+- the Stage-1 checkpoint stage1_cc5k_mitb4_mo_s0.pth, which is distributed on
+  Zenodo (https://doi.org/10.5281/zenodo.23209324) under the Creative Commons
+  Attribution-NonCommercial-ShareAlike 4.0 International licence
+  (CC BY-NC-SA 4.0, https://creativecommons.org/licenses/by-nc-sa/4.0/). This
+  is the licence of the CubiCasa5K dataset (Kalervo et al., 2019,
+  https://zenodo.org/records/2613548), on which the checkpoint was trained;
+- the third-party datasets used in the accompanying paper (StructGAN,
+  CubiCasa5K and Modified Swiss Dwellings), none of which is redistributed
+  here; each remains under the terms of its original authors. See
+  release/DATA_AVAILABILITY.md.

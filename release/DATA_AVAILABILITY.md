@@ -4,7 +4,8 @@
 
 The code, the configuration files, the data splits, the synthetic plan generator with its seeds, the identifiers of the
 evaluation plans, the machine-readable outputs of the paper and the graph-network checkpoints. The Stage-1 checkpoint is on
-Zenodo (https://doi.org/10.5281/zenodo.23209324). `checkpoints/checksums.json` lists the SHA-256 of all of them.
+Zenodo (https://doi.org/10.5281/zenodo.23209324) under CC BY-NC-SA 4.0, the licence of CubiCasa5K, on which it was trained.
+`checkpoints/checksums.json` lists the SHA-256 of all of them.
 
 ## Not redistributed
 

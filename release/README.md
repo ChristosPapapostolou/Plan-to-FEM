@@ -26,7 +26,7 @@ for training, validation and test; these are the defaults), on top of the genera
 
 | File | SHA-256 | Where |
 |---|---|---|
-| `stages/stage_1/stage1_cc5k_mitb4_mo_s0.pth` (deployed) | `ffecc7a34ec1c1fb…` | Zenodo |
+| `stages/stage_1/stage1_cc5k_mitb4_mo_s0.pth` (deployed) | `ffecc7a34ec1c1fb…` | Zenodo, CC BY-NC-SA 4.0 |
 | `train/gnn_multi1.pt` (deployed) | `4d6645885bf13790…` | this repository |
 | `train/gnn_multi.pt`, `train/gnn_ep4.pt` | see `checkpoints/checksums.json` | this repository |
 | `stages/stage_1/mitunet_finetune_a6_mit_b4_tversky_8864_28E.pth` (first submission) | `9c56c86723b0b509…` | not distributed; its training records could not be recovered |

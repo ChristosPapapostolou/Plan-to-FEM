@@ -239,13 +239,13 @@ python tools/run_msd_validation.py --msd-dir <path>/struct_in --jobs 8 --no-vis
 
 | File | Size | Where |
 |---|---|---|
-| `stages/stage_1/stage1_cc5k_mitb4_mo_s0.pth` | 257 MB | Zenodo record; **the deployed Stage-1 network** |
+| `stages/stage_1/stage1_cc5k_mitb4_mo_s0.pth` | 257 MB | Zenodo record, CC BY-NC-SA 4.0; **the deployed Stage-1 network** |
 | `train/gnn_multi1.pt` | 84 KB | this repository; **the deployed graph network** |
 | `train/gnn_multi.pt`, `train/gnn_ep4.pt` | 84 and 77 KB | this repository; earlier versions |
 
 The Stage-1 checkpoint is over GitHub's file limit. Download it from https://doi.org/10.5281/zenodo.23209324 and put it at
-the path above, or point `PLAN2FEM_S1_WEIGHTS` to it. It was trained with `stages/stage_1/train_stage1.py` on CubiCasa5K,
-which is licensed CC BY-NC-SA 4.0 (non-commercial); [`stages/stage_1/RETRAIN.md`](stages/stage_1/RETRAIN.md) gives the
+the path above, or point `PLAN2FEM_S1_WEIGHTS` to it. It was trained with `stages/stage_1/train_stage1.py` on CubiCasa5K
+and has the licence of that dataset, CC BY-NC-SA 4.0 (non-commercial); [`stages/stage_1/RETRAIN.md`](stages/stage_1/RETRAIN.md) gives the
 recipe and the test scores. `release/checkpoints/checksums.json` lists the SHA-256 of every checkpoint, the one of the first submission
 included.
 
@@ -261,5 +261,6 @@ See `CITATION.cff`. The repository is archived on Zenodo: https://doi.org/10.528
 
 ## Licence
 
-MIT, for the code, the trained weights and the derived results. Third-party
-datasets are not covered — see `LICENSE`.
+MIT, for the code, the graph-network weights and the derived results. The Stage-1 checkpoint on Zenodo is under
+CC BY-NC-SA 4.0 (non-commercial), the licence of CubiCasa5K, on which it was trained. Third-party datasets are not
+covered — see `LICENSE`.

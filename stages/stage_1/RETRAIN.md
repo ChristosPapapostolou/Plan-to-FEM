@@ -2,7 +2,8 @@
 
 `train_stage1.py` trains the Stage-1 wall segmenter on the official CubiCasa5K splits and scores any checkpoint on them.
 The deployed checkpoint, `stage1_cc5k_mitb4_mo_s0.pth`, was trained with it. It replaces the checkpoint of the first
-submission, whose training records could not be recovered.
+submission, whose training records could not be recovered. It is on Zenodo (https://doi.org/10.5281/zenodo.23209324) under
+CC BY-NC-SA 4.0, the licence of CubiCasa5K.
 
 ## Recipe
 

@@ -15,5 +15,5 @@
     "structural engineering",
     "deep learning"
   ],
-  "notes": "Code and data of a manuscript submitted to Machine Learning for Computational Science and Engineering. Third-party datasets (StructGAN, CubiCasa5K, Modified Swiss Dwellings) are referenced, not redistributed; see release/DATA_AVAILABILITY.md. The Stage-1 checkpoint was trained on CubiCasa5K (CC BY-NC-SA 4.0)."
+  "notes": "Code and data of a manuscript submitted to Machine Learning for Computational Science and Engineering. Third-party datasets (StructGAN, CubiCasa5K, Modified Swiss Dwellings) are referenced, not redistributed; see release/DATA_AVAILABILITY.md. MIT covers the code, the graph-network weights and the derived results; the Stage-1 checkpoint is under CC BY-NC-SA 4.0, the licence of CubiCasa5K, on which it was trained."
 }

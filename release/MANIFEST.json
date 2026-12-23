@@ -3,8 +3,8 @@
  "files": [
   {
    "path": ".zenodo.json",
-   "bytes": 729,
-   "sha256": "048276328e60e9e66a78927384c70f82f82078e02d98248864bd78e02322d107"
+   "bytes": 834,
+   "sha256": "019dbcbba1eff55d161492e7fac44728c82cfc5aad8ca94ac885a4259c5a9f91"
   },
   {
    "path": "CITATION.cff",
@@ -13,13 +13,13 @@
   },
   {
    "path": "DATA_AVAILABILITY.md",
-   "bytes": 1158,
-   "sha256": "0441c6b3209e635584ebfbdf1fd4503b725ddbd983204298a7304ca47a13a773"
+   "bytes": 1232,
+   "sha256": "6b94399d148199697b75e88b20501b1e0148a02eb5c67aebb1b7b34056c5a3d5"
   },
   {
    "path": "README.md",
-   "bytes": 2135,
-   "sha256": "dc7554039b3ef667e8b89fc551f75b85cf02cdffe26c757d6c864d23eed6b895"
+   "bytes": 2152,
+   "sha256": "7631c736be89305aee599557239a04a25c15c0a44d3b17290816d61beff8421c"
   },
   {
    "path": "checkpoints/checksums.json",
