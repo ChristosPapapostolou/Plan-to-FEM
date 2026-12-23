@@ -3,7 +3,8 @@
 Automated generation of finite element models from architectural floor plans,
 using a multi-task graph neural network with engineering-rule validation.
 
-Code accompanying the manuscript submitted to *Automation in Construction*.
+Code and data of the paper by C. Papapostolou and N. D. Lagaros, submitted to *Machine Learning for Computational Science
+and Engineering* (Springer). The version of this repository described below is the one of the revised manuscript.
 
 ## What it does
 
@@ -17,7 +18,7 @@ writes one inspectable artefact:
 | 2. Vectorisation | wall mask, drawing scale | wall rectangles in metres |
 | 3. Graph construction | rectangles | typed Edge-PSW-DW graph + structural grid |
 | 4. Enrichment | graph | shear-wall ratios on edges, columns on nodes |
-| 5. Export | enriched layout | ETABS/JSON finite element model |
+| 5. Export | enriched layout | finite element model (JSON) |
 
 A six-check heuristic module then scores the exported model for structural
 coherence: lateral-line count, stiffness eccentricity, beam support, slab span,
@@ -47,10 +48,10 @@ Stage 2 takes the drawing scale from the user (`--scale`, m/px; for a sheet at 1
 0.020). A supplied scale is used as is; Stage 2 only warns when it gives a median wall thickness outside
 0.10–0.50 m. Without it, Stage 2 assumes 10 mm/px and corrects the scale from the
 length-weighted median wall thickness (0.20 m target, ±50% deadband), with a warning. That estimate suits
-drawings whose walls are close to 0.20 m. On ten real project drawings it was within 10% on 2 and wrong by a
-factor of 2 on houses with 0.28–0.35 m walls, which fall inside the deadband. `--calibrate` runs the
-correction even when a scale is given (the published behaviour, where `--scale` was only the starting value).
-The output records `scale_calibrated`.
+drawings at about 10 mm/px whose walls are close to 0.20 m. On ten real project drawings at 20 mm/px it stayed at the
+10 mm/px prior, half the true scale, because the traced thickness fell inside the deadband. Always supply the scale if
+you know it. `--calibrate` runs the correction even when a scale is given (the published behaviour, where `--scale` was only
+the starting value). The output records `scale_calibrated`.
 
 ### Joint connectivity and orientation
 
@@ -121,8 +122,7 @@ Non-shear walls that lie on the slab outline are treated as the facade. By defau
 non-structural masonry infill (`--facade-walls infill`): they are not model elements, and each storey's
 facade weight is a line load (load pattern `FACADE`, 12 kN/m³ × wall thickness × clear storey height) on
 the ring beam of the floor it stands on, only where the wall exists. The loads are written per beam
-(`frame_members[].loads`), are pushed to ETABS as distributed loads, enter the tributary column sizing,
-and are applied in the OpenSees check. `--facade-walls gravity` instead keeps the facade as gravity-only
+(`frame_members[].loads`), enter the tributary column sizing, and are applied in the OpenSees check. `--facade-walls gravity` instead keeps the facade as gravity-only
 wall panels under the ring beam (`--facade-material masonry|rc`), and `--facade-walls drop` ignores it.
 Beams that lie on one line and overlap (a slab-outline ring edge, a wall-top tie beam and a grid beam with
 different end joints) are rebuilt as one chain of non-overlapping beams that share all their joints. The
@@ -154,7 +154,9 @@ The published model is Stage 4 with `--sw-selection legacy`, then the exporter w
 --slab-outline hull --facade-walls drop --keep-overlapping-beams --keep-overlapping-walls --concrete aci
 --sw-max-thickness 0 --slab-thickness 0.15 --sdl 1.5 --column-load 12`.
 
-The ETABS push (`push_to_etabs`) has not been run against ETABS for this revision.
+The folder `etabs/` keeps its historical name: it holds the exporter, the joint-connectivity step and the coherence
+checks. The optional push to the commercial program ETABS (`etabs_handler.py`, `push_to_etabs`) is not used for the paper
+and was not tested for this version; every result comes from the exported JSON model solved in OpenSees.
 
 ### OpenSees check
 
@@ -171,7 +173,7 @@ Options of `analyse()` for the sensitivity studies (all off by default, which re
 frame end on its edge and a shared mesh line where another wall ends on it or crosses it (corners drawn with each wall
 running past the other), counts the self-weight of joints at exactly mid-storey half to each floor in the seismic mass
 (the published check counts them in both floors: 3–9% too much seismic weight at the 0.75 m mesh), and keeps these joint lines and split
-points down to 4.9 mm from a wall or member end, just below the 5 mm joint merge (as ETABS meshing does at analysis time); `audit_mesh` counts joints lying
+points down to 4.9 mm from a wall or member end, just below the 5 mm joint merge; `audit_mesh` counts joints lying
 inside element edges; with beam subdivision, `max_cantilever_tip_mm` reports the deflection of beam ends with no
 column or wall under them, relative to the last support;
 `beam_sub` subdivides beams and reads the mid-span deflection at the nodes instead of 5wL⁴/384EI; `e_mpa`
@@ -180,35 +182,27 @@ stiffness (EN 1998-1 4.3.1(7): 0.5); `acc_ecc` adds the accidental eccentricity 
 0.05); `spandrel_h` deepens beams that span an opening between collinear wall piers; `target_el` is the
 shell size (0.75 m).
 
-### Retraining Stage 1
+### Training Stage 1
 
-`stages/stage_1/train_stage1.py` retrains the Stage-1 wall segmenter on the official CubiCasa5K splits
-and scores any checkpoint under the protocol of the paper. See `stages/stage_1/RETRAIN.md`.
+`stages/stage_1/train_stage1.py` trains the Stage-1 wall segmenter on the official CubiCasa5K splits
+and scores any checkpoint under the protocols of the paper. See `stages/stage_1/RETRAIN.md`.
 
 ### Outputs behind the paper
 
-`release/outputs/` holds the machine-readable outputs read by the manuscript:
-`numbers.json` (every number and table in the text), `figdata.json` (figure
-data), `msd_per_plan.csv` (per-plan scores, checks and solver results for the
-4,572 MSD plans), `msd_onmask.csv`, `solve_ten_plans.jsonl`,
-`solve_msd150_without_connectivity.jsonl` and `msd_gallery_selection.json`.
-`release/analysis/paper/` contains the MSD sweep worker and the aggregation
-script that produced them (paths at the top of each script must be set).
+`release/experiments/` holds the scripts and machine-readable outputs of the revised paper; its README maps every table
+to the output file and the script. `release/submitted_version/` keeps the outputs and scripts of the first submission.
 
 ## Layout
 
 ```
 stages/        the five pipeline stages
 models/        GraphSAGE-Frame multi-task network
-etabs/         FE export, COM handler, coherence checks
-train/         training scripts and the synthetic design-loop generator
+etabs/         FE export, joint connectivity, coherence checks (historical name)
+train/         training scripts, grouped cross-validation, synthetic plan generator
 tools/         MSD conversion and the large-scale validation sweep
-finetune_stage1/  segmentation fine-tuning
-release/       reproducibility deposit: splits, results, analysis scripts
+finetune_stage1/  an early experiment: fine-tuning a segmenter to predict shear walls; not used by the pipeline
+release/       data splits, outputs and scripts behind the paper, checksums
 ```
-
-`release/README.md` maps every reported quantity to the script that produced it
-and the JSON file it was read from.
 
 ## Getting started
 
@@ -218,9 +212,11 @@ venv/Scripts/activate          # Linux/macOS: source venv/bin/activate
 pip install -r requirements-lock.txt
 ```
 
-`requirements-lock.txt` pins the exact versions used for every result in the
-paper. `requirements.txt` carries loose bounds if you would rather resolve
-fresh.
+`requirements-lock.txt` pins the pipeline's environment. The solver check also needs `openseespy==3.8.0.0`, and the
+cross-validation baselines need `scikit-learn==1.9.1`. `release/experiments/environment.txt` lists the full environment of
+the experiments in the revised paper; the main packages (PyTorch, NumPy, SciPy, OpenCV, segmentation-models-pytorch,
+albumentations) are the same versions. `requirements.txt` is the same list without Matplotlib, comtypes
+and their dependencies.
 
 Running one plan end to end:
 
@@ -243,34 +239,25 @@ python tools/run_msd_validation.py --msd-dir <path>/struct_in --jobs 8 --no-vis
 
 | File | Size | Where |
 |---|---|---|
-| `train/gnn_multi1.pt` | 84 KB | this repository — **the deployed network** |
-| `train/gnn_multi.pt` | 84 KB | this repository |
-| `train/gnn_ep4.pt` | 77 KB | this repository, earlier single-task model |
-| Stage-1 segmentation `.pth` | 257 MB | Zenodo record — over GitHub's file limit |
+| `stages/stage_1/stage1_cc5k_mitb4_mo_s0.pth` | 257 MB | Zenodo record; **the deployed Stage-1 network** |
+| `train/gnn_multi1.pt` | 84 KB | this repository; **the deployed graph network** |
+| `train/gnn_multi.pt`, `train/gnn_ep4.pt` | 84 and 77 KB | this repository; earlier versions |
 
-`release/checkpoints/checksums.json` carries SHA-256 for all four so a download
-can be verified.
-
-One limitation is stated here as it is in the paper: the training records for
-the Stage-1 checkpoint could not be recovered. It is released as a binary
-artefact whose recipe is not reproducible from this repository, which is why
-the paper reports its measured performance on CubiCasa5K rather than its
-original training metric.
+The Stage-1 checkpoint is over GitHub's file limit. Download it from https://doi.org/10.5281/zenodo.23209324 and put it at
+the path above, or point `PLAN2FEM_S1_WEIGHTS` to it. It was trained with `stages/stage_1/train_stage1.py` on CubiCasa5K,
+which is licensed CC BY-NC-SA 4.0 (non-commercial); [`stages/stage_1/RETRAIN.md`](stages/stage_1/RETRAIN.md) gives the
+recipe and the test scores. `release/checkpoints/checksums.json` lists the SHA-256 of every checkpoint, the one of the first submission
+included.
 
 ## Data
 
-No third-party dataset is redistributed here. StructGAN must be obtained from
-its original authors; CubiCasa5K and Modified Swiss Dwellings are publicly
-available under their own licences. `release/splits/` gives the identifiers of
-every drawing used in each split, including the deduplicated test list that
-supersedes the triplicated one described in the paper.
-
-See `release/DATA_AVAILABILITY.md`.
+No third-party dataset is redistributed. CubiCasa5K and Modified Swiss Dwellings are publicly available under their own
+licences; StructGAN is available from its authors. `release/splits/` gives the identifiers of every drawing used. The ten
+real project drawings are not redistributed. See [`release/DATA_AVAILABILITY.md`](release/DATA_AVAILABILITY.md).
 
 ## Citation
 
-See `CITATION.cff`. The archived release carries a DOI; both are added here on
-publication.
+See `CITATION.cff`. The repository is archived on Zenodo: https://doi.org/10.5281/zenodo.23209324 (all versions).
 
 ## Licence
 
