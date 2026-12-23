@@ -722,7 +722,7 @@ class ShearWallSelector:
         # gnn_prior 0.50: since the v2 checkpoint the gnn_score is the sigmoid of a
         # dedicated SW logit, not the old inflated mean-ratio score -- 0.25 would
         # admit nearly everything. It is a raw score, not a calibrated probability
-        # (held-out ECE 0.064 before / 0.042 after temperature scaling, WS-D).
+        # (held-out ECE 0.064 before / 0.042 after temperature scaling, train/wsd_cv.py).
         self.min_len = min_len_m
         self.long_frac = long_frac      # keep walls >= frac of the longest in-dir
         self.min_per_dir = min_per_dir  # min shear walls per direction

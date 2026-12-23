@@ -80,7 +80,7 @@ def analyse(model_path: str, *, connect='as_exported', snap_tol=0.20, target_el=
                    (EN 1998-1 4.3.2: 0.05); the lateral case is rerun with storey torques +-F*e and the larger
                    torsion ratio is reported
       audit_mesh : count nodes that lie inside an element edge without being one of its nodes (non-conforming mesh
-                   or unconnected joints, R1 M9e)
+                   or unconnected joints)
       conform    : connect what the audit finds: a wall mesh node under every frame end on a wall edge, a shared
                    vertical mesh line where a wall ends on another wall (T-junction) or crosses it, and frames
                    split at every joint they pass through (as ETABS auto-meshing does at analysis time). Also
@@ -89,7 +89,7 @@ def analyse(model_path: str, *, connect='as_exported', snap_tol=0.20, target_el=
                    line_shear_X / _Y = [[line coordinate (m), share of the base shear], ...], walls parallel
                    to the load grouped by their line (within 0.4 m)
       spandrel_h : depth (m) given to beams that span an opening between two collinear wall piers (coupling
-                   beams), with the wall thickness as width: a spandrel/lintel bound (R1 M9c). 0 = storey tie beam
+                   beams), with the wall thickness as width: a spandrel/lintel bound. 0 = storey tie beam
                    section as exported
       sdl, live  : override the superimposed dead and live floor loads (kPa). By default they are read from
                    the model's metadata.floor_loads, else 1.5 / 2.0 kPa (the submitted models)"""

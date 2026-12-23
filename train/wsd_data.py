@@ -1,5 +1,5 @@
 """
-WS-D dataset: StructGAN pairs and synthetic plans on the coarse structural grid
+Cross-validation dataset: StructGAN pairs and synthetic plans on the coarse structural grid
 ==============================================================================
 Same Stage 2 -> consolidate -> Stage 3 conversion as `unified_dataset.py`, with three changes for the
 revision experiments:
@@ -313,7 +313,7 @@ def load(path):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Build the WS-D datasets (coarse-grid labels, building groups)")
+    ap = argparse.ArgumentParser(description="Build the cross-validation datasets (coarse-grid labels, building groups)")
     ap.add_argument("--data-dir", required=True, help="StructGAN 0_datasets folder")
     ap.add_argument("--out", required=True)
     ap.add_argument("--synthetic", default="150:1,30:2,100:3", help="n:seed for train, val, test")

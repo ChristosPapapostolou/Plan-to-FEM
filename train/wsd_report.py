@@ -1,5 +1,5 @@
 """
-WS-D report: metrics from the grouped cross-validation runs of `wsd_cv.py`
+Report: metrics from the grouped cross-validation runs of `wsd_cv.py`
 =========================================================================
 For every arm and seed the out-of-fold predictions of the five folds are pooled (each drawing is scored
 by the one model that never saw its building), then:
@@ -331,7 +331,7 @@ def main():
         v, sd = t["mean"][k], t["sd"].get(k)
         return f"{v:.3f} ± {sd:.3f}" if sd else f"{v:.3f}"
 
-    lines = [f"WS-D grouped CV: {len(sgan)} StructGAN drawings, {res['n_buildings']} building groups, 5 folds; "
+    lines = [f"Grouped cross-validation: {len(sgan)} StructGAN drawings, {res['n_buildings']} building groups, 5 folds; "
              f"synthetic test {len(syn_test)}", "",
              "| Arm | seeds | " + " | ".join(c[1] for c in COLS) + " |",
              "|---|---|" + "---|" * len(COLS)]

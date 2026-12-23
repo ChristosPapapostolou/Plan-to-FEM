@@ -1,14 +1,14 @@
 # -*- coding: utf-8 -*-
-"""Retrain the Stage-1 wall segmenter on the official CubiCasa5K splits (R1 M10, M11; decision D5).
+"""Retrain the Stage-1 wall segmenter on the official CubiCasa5K splits.
 
 Same network as the deployed checkpoint (stages/stage_1/stage_1.py): U-Net with a MiT-B4 encoder and scSE decoder
 attention, one output channel (wall), 512 x 512 input. The checkpoint it writes is a plain state_dict in the deployed
 format, so stage_1.py loads it unchanged.
 
 Data and labels
-  CubiCasa5K, official train.txt / val.txt / test.txt (4,199 / 399 / 399 folders). Input image F1_scaled.png.
+  CubiCasa5K, official train.txt / val.txt / test.txt (4,200 / 400 / 400 folders). Input image F1_scaled.png.
   Ground truth: the polygons of every <g class="Wall"> in model.svg, with the full SVG transform chain, filled.
-  This is the label definition used for the published Stage-1 numbers (release/analysis/eval_cubicasa.py), and it is
+  This is the label definition used for the published Stage-1 numbers (release/submitted_version/analysis/eval_cubicasa.py), and it is
   the CubiCasa5K convention: a wall polygon runs through the doors and windows set in it.
   --label wall_minus_openings clears the polygons of every <g class="Door ..."> and <g class="Window ..."> from that
   mask, so that openings are gaps, as Stage 3 expects (it detects openings as gaps of >= 0.40 m in the wall mask).
@@ -16,7 +16,7 @@ Data and labels
   labels use the same samples.
   A sample is used only if it passes the same geometric gate as the evaluation: >= 500 wall pixels, <= 2% of the
   polygon vertices outside the image, wall area 0.5-45% of the image. Every excluded folder is listed with its reason
-  in the manifest (answers R1 m17 for the test split).
+  in the manifest.
   Training selects the checkpoint on val only; test is scored once, at the end.
 
 Subcommands
@@ -237,7 +237,7 @@ def transforms(train: bool, resize: bool = False):
                A.Affine(scale=(0.9, 1.1), translate_percent=(-0.05, 0.05), rotate=(-10, 10),
                         border_mode=cv2.BORDER_CONSTANT, fill=255, fill_mask=0, p=0.4),
                A.ColorJitter(brightness=0.2, contrast=0.2, saturation=0.1, hue=0.0, p=0.4),
-               # scanned / photocopied drawings (R2 #4: noisier plans)
+               # scanned / photocopied drawings
                A.OneOf([A.GaussianBlur(blur_limit=(3, 5)), A.ImageCompression(quality_range=(40, 95)),
                         A.GaussNoise(std_range=(0.02, 0.06))], p=0.3)]
     return A.Compose(aug + [A.Normalize(mean=MEAN, std=STD), ToTensorV2()])
@@ -451,9 +451,9 @@ def cmd_train(a):
 # ----------------------------------------------------------------------------- eval
 def cmd_eval(a, device=None):
     """Two protocols on the full split (labels re-parsed from the SVGs, not from the cache):
-      paper      prediction and ground truth at 512 x 512 (release/analysis/eval_cubicasa.py)
+      paper      prediction and ground truth at 512 x 512 (release/submitted_version/analysis/eval_cubicasa.py)
       deployment prediction thresholded at 0.4 and upsampled (nearest) to the image size, scored against the
-                 full-resolution mask (release/analysis/eval_cubicasa_deployed.py, variant A = the mask Stage 2 uses)"""
+                 full-resolution mask (release/submitted_version/analysis/eval_cubicasa_deployed.py, variant A = the mask Stage 2 uses)"""
     import torch
     device = device or a.device or ("cuda" if torch.cuda.is_available() else "cpu")
     amp = device.startswith("cuda") and not getattr(a, "no_amp", False)

@@ -1,5 +1,5 @@
 """
-WS-D: grouped cross-validation of the multi-task GNN against baselines (R1 M5, M6, m6; R2 #2)
+Grouped cross-validation of the multi-task GNN against baselines
 =============================================================================================
 Protocol
   * StructGAN drawings are split into 5 outer folds by building group (`wsd_data.assign_groups`).
@@ -18,7 +18,7 @@ Arms
     gnn_ep      GNN-EP-4 architecture (Zhao et al. 2023; coordinates-only nodes), retrained here
     gnn_edge    the deployed architecture trained on the edge task only (node loss weight 0)
     gnn_multi   the deployed multi-task model
-    gnn_metric  gnn_multi with metric features added (R1 M6 ablation)
+    gnn_metric  gnn_multi with metric features added (ablation)
     sel_gnn     deployed ShearWallSelector with the gnn_multi prior (the shipped configuration)
   Column task (coarse-grid rule columns on the engineer layout; synthetic: designed columns):
     all_pos, lr, gbm, gnn_multi, gnn_metric      node scores
@@ -153,7 +153,7 @@ def featurize(s, *, flip=False, rot=0, jitter=0.0, rng=None, metric=False):
     ef[:, N_EDGE_CLASSES:N_EDGE_CLASSES + 2] = xn[ei[0]]
     ef[:, N_EDGE_CLASSES + 2:N_EDGE_CLASSES + 4] = xn[ei[1]]
     ef[:, N_EDGE_CLASSES + 4] = np.linalg.norm(xy[ei[1]] - xy[ei[0]], axis=1) / scale
-    if metric:   # R1 M6: absolute metric quantities next to the normalized ones
+    if metric:   # absolute metric quantities next to the normalized ones
         nf = np.concatenate([nf, np.minimum(s["_hull_d"], 20.0)[:, None] / 10.0], axis=1).astype(np.float32)
         ef = np.concatenate([ef, (s["_len_m"] / 10.0)[:, None], s["edge_thk"][:, None]], axis=1).astype(np.float32)
     return nf, ef
@@ -532,7 +532,7 @@ def rules_all(data_path, out_dir):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="WS-D grouped cross-validation")
+    ap = argparse.ArgumentParser(description="Grouped cross-validation")
     ap.add_argument("--data", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--arms", default=",".join(ALL_ARMS))

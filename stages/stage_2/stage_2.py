@@ -1092,7 +1092,7 @@ class VectorizationPipeline:
                  min_rect_length_m=0.08, merge_point_tol_m=0.05,
                  calibrate=True):
         # calibrate: run the wall-thickness scale calibration (and the thickness-filter pre-check). The CLI
-        # turns it off when the user supplies --scale (revision decision D8): a known scale is used as is.
+        # turns it off when the user supplies --scale: a known scale is used as is.
         self.scale = scale
         self.calibrate = calibrate
         self.floor_height = floor_height
@@ -1260,7 +1260,7 @@ class VectorizationPipeline:
         if self.calibrate:
             data, _k = auto_calibrate_floor(data)
         else:
-            # Supplied scale (D8): used as is; only flag a scale that gives implausible wall thicknesses.
+            # Supplied scale: used as is; only flag a scale that gives implausible wall thicknesses.
             rr = [r for w in data.get("walls", []) if not w.get("rejected") for r in w.get("rects", [])]
             if rr:
                 t_med = length_weighted_median([float(r.get("thickness_m", 0.0)) for r in rr],

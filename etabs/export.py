@@ -299,7 +299,7 @@ class ETABSExporter:
         masonry_unit_weight_kn_m3: float = 12.0,
     ):
         self.data = enriched_json
-        # Facade walls (revision 2026-11, R1 M9b/d).  In wall_mode="structural" the walls not selected as
+        # Facade walls (revision 2026-11).  In wall_mode="structural" the walls not selected as
         # shear walls are dropped, including the facade, so the ring beam needs a post every max_span.
         #   "gravity" : non-shear walls that lie on the slab outline (within facade_tol_m, parallel to it,
         #               >= facade_min_len_m after removing shear-wall stretches) are kept as gravity-only
@@ -314,7 +314,7 @@ class ETABSExporter:
         #               (storey height - beam depth), only where wall exists (openings carry no load).
         #               The ground-storey facade stands on the foundation.  The column layout is the same
         #               as with "drop"; tributary column sizing includes the facade load.
-        #   "drop"    : WS-B behaviour, no facade walls and no facade load.
+        #   "drop"    : no facade walls and no facade load.
         self.facade_walls = facade_walls
         self.facade_tol = facade_tol_m
         self.facade_min_len = facade_min_len_m
@@ -327,7 +327,7 @@ class ETABSExporter:
         self.masonry_e = masonry_e_mpa
         self.masonry_gamma = masonry_unit_weight_kn_m3
         self._facade_runs = []
-        # Slab outline (revision 2026-11, R1 M9a).
+        # Slab outline (revision 2026-11).
         #   "footprint" : the building outline traced from all walls (see _footprint_polygons): gaps
         #                 narrower than 2 x footprint_close_m (= the 6 m maximum slab span) are bridged;
         #                 wider re-entrant corners, notches and gaps between blocks are not slab.  The ring
