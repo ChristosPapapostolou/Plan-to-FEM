@@ -1,0 +1,1820 @@
+[
+ {
+  "code": "P01",
+  "arm": "gt",
+  "match": true,
+  "n_cand": 18,
+  "n_pre": 4,
+  "n_post": 4,
+  "ecc_cand_flex": 0.08033885486472399,
+  "ecc_cand_flex_dir": {
+   "y": 0.08033885486472399,
+   "x": 0.049918535570980804
+  },
+  "ecc_cand_shear": 0.08719451888649841,
+  "ecc_cand_shear_dir": {
+   "y": 0.08719451888649841,
+   "x": 0.04423901128542149
+  },
+  "ecc_pre_flex": 0.07264537412079634,
+  "ecc_pre_flex_dir": {
+   "y": 0.07264537412079634,
+   "x": 0.001196518057338522
+  },
+  "ecc_pre_shear": 0.07685177601568699,
+  "ecc_pre_shear_dir": {
+   "y": 0.07685177601568699,
+   "x": 0.001108668721817529
+  },
+  "ecc_post_flex": 0.07264537412079634,
+  "ecc_post_flex_dir": {
+   "y": 0.07264537412079634,
+   "x": 0.001196518057338522
+  },
+  "ecc_post_shear": 0.07685177601568699,
+  "ecc_post_shear_dir": {
+   "y": 0.07685177601568699,
+   "x": 0.001108668721817529
+  },
+  "chk_flexural": "pass",
+  "chk_flexural_value": {
+   "x": 0.0065,
+   "y": 0.0786
+  },
+  "chk_shear": "pass",
+  "chk_shear_value": {
+   "x": 0.0064,
+   "y": 0.0829
+  },
+  "slab_area_m2": 70.02648475000001,
+  "sw_ratio_x": 0.011272306511144699,
+  "sw_ratio_y": 0.010757001478644123,
+  "final_ecc_status": "pass",
+  "final_score": 1.0,
+  "torsion_class": {
+   "r_over_ls": 1.053,
+   "stiffness": "shear",
+   "r_x_m": 5.395,
+   "r_y_m": 3.654,
+   "l_s_m": 3.47,
+   "e0x_m": 0.058,
+   "e0y_m": 0.614,
+   "flexible": false,
+   "regular": true
+  },
+  "nn_spacing": 3.34,
+  "area_per_col": 7.78,
+  "trib_median_by_source": {
+   "gnn": 4.0,
+   "post_span": 2.19
+  },
+  "n_cols": 9,
+  "conc_m3_per_m2": 0.398,
+  "T1": 0.2911166641372165,
+  "cr_T1": 0.40649085365695115,
+  "cr_roof_drift_X": 0.0004931672878904835,
+  "cr_roof_drift_Y": 0.0007412822443592255,
+  "torsion_ratio_X_acc": 1.2488178334853117,
+  "torsion_ratio_Y_acc": 1.1352448068792833,
+  "area_m2": 70.0,
+  "wall_shear_share_X": 0.9464517867098052,
+  "wall_shear_share_Y": 0.9141946685480473,
+  "share": {
+   "col": 0.061,
+   "beam": 0.271,
+   "wall": 0.166,
+   "slab": 0.502
+  },
+  "wall_share_gravity": 0.4773485200057115,
+  "EC8_T1_walls": 0.2598076211353316
+ },
+ {
+  "code": "P01",
+  "arm": "image",
+  "match": true,
+  "n_cand": 18,
+  "n_pre": 4,
+  "n_post": 4,
+  "ecc_cand_flex": 0.06262836888214701,
+  "ecc_cand_flex_dir": {
+   "y": 0.06262836888214701,
+   "x": 0.039506417597771515
+  },
+  "ecc_cand_shear": 0.06794746835512036,
+  "ecc_cand_shear_dir": {
+   "y": 0.06794746835512036,
+   "x": 0.036351835657825966
+  },
+  "ecc_pre_flex": 0.064721140861059,
+  "ecc_pre_flex_dir": {
+   "y": 0.064721140861059,
+   "x": 0.0016329105588805486
+  },
+  "ecc_pre_shear": 0.0688891056838423,
+  "ecc_pre_shear_dir": {
+   "y": 0.0688891056838423,
+   "x": 0.0015251159979244146
+  },
+  "ecc_post_flex": 0.064721140861059,
+  "ecc_post_flex_dir": {
+   "y": 0.064721140861059,
+   "x": 0.0016329105588805486
+  },
+  "ecc_post_shear": 0.0688891056838423,
+  "ecc_post_shear_dir": {
+   "y": 0.0688891056838423,
+   "x": 0.0015251159979244146
+  },
+  "chk_flexural": "pass",
+  "chk_flexural_value": {
+   "x": 0.0074,
+   "y": 0.0676
+  },
+  "chk_shear": "pass",
+  "chk_shear_value": {
+   "x": 0.0073,
+   "y": 0.0719
+  },
+  "slab_area_m2": 69.54484088499999,
+  "sw_ratio_x": 0.011277472060032597,
+  "sw_ratio_y": 0.010842644693758155,
+  "final_ecc_status": "pass",
+  "final_score": 1.0,
+  "torsion_class": {
+   "r_over_ls": 1.0445,
+   "stiffness": "shear",
+   "r_x_m": 5.345,
+   "r_y_m": 3.612,
+   "l_s_m": 3.459,
+   "e0x_m": 0.072,
+   "e0y_m": 0.531,
+   "flexible": false,
+   "regular": true
+  },
+  "nn_spacing": 3.41,
+  "area_per_col": 8.69,
+  "trib_median_by_source": {
+   "gnn": 3.81,
+   "span_rule": 6.31,
+   "post_span": 1.75
+  },
+  "n_cols": 8,
+  "conc_m3_per_m2": 0.402,
+  "T1": 0.2721665025588607,
+  "cr_T1": 0.38104180308709334,
+  "cr_roof_drift_X": 0.0004518214402962605,
+  "cr_roof_drift_Y": 0.0006421381336766316,
+  "torsion_ratio_X_acc": 1.2959499392769527,
+  "torsion_ratio_Y_acc": 1.096213057102143,
+  "area_m2": 69.5,
+  "wall_shear_share_X": 0.9562262849234052,
+  "wall_shear_share_Y": 0.9314148400438963,
+  "share": {
+   "col": 0.054,
+   "beam": 0.283,
+   "wall": 0.165,
+   "slab": 0.498
+  },
+  "wall_share_gravity": 0.5050160339791111,
+  "EC8_T1_walls": 0.2598076211353316
+ },
+ {
+  "code": "P02",
+  "arm": "gt",
+  "match": true,
+  "n_cand": 9,
+  "n_pre": 5,
+  "n_post": 6,
+  "ecc_cand_flex": 0.25846731952518837,
+  "ecc_cand_flex_dir": {
+   "y": 0.25846731952518837,
+   "x": 0.2258485463102392
+  },
+  "ecc_cand_shear": 0.22463899846302254,
+  "ecc_cand_shear_dir": {
+   "y": 0.2110167262209157,
+   "x": 0.22463899846302254
+  },
+  "ecc_pre_flex": 0.3245308661509032,
+  "ecc_pre_flex_dir": {
+   "y": 0.3245308661509032,
+   "x": 0.1548236809516166
+  },
+  "ecc_pre_shear": 0.3204663986886621,
+  "ecc_pre_shear_dir": {
+   "y": 0.3204663986886621,
+   "x": 0.1549522469121627
+  },
+  "ecc_post_flex": 0.1548236809516166,
+  "ecc_post_flex_dir": {
+   "y": 0.07600857314936875,
+   "x": 0.1548236809516166
+  },
+  "ecc_post_shear": 0.1549522469121627,
+  "ecc_post_shear_dir": {
+   "y": 0.08153963197041489,
+   "x": 0.1549522469121627
+  },
+  "chk_flexural": "warn",
+  "chk_flexural_value": {
+   "x": 0.1581,
+   "y": 0.073
+  },
+  "chk_shear": "warn",
+  "chk_shear_value": {
+   "x": 0.1582,
+   "y": 0.0786
+  },
+  "slab_area_m2": 85.05544855,
+  "sw_ratio_x": 0.019178724324063312,
+  "sw_ratio_y": 0.01299034945833579,
+  "final_ecc_status": "warn",
+  "final_score": 0.917,
+  "torsion_class": {
+   "r_over_ls": 0.477,
+   "stiffness": "shear",
+   "r_x_m": 2.938,
+   "r_y_m": 1.896,
+   "l_s_m": 3.975,
+   "e0x_m": 1.575,
+   "e0y_m": 0.457,
+   "flexible": true,
+   "regular": false
+  },
+  "nn_spacing": 3.67,
+  "area_per_col": 9.45,
+  "trib_median_by_source": {
+   "gnn": 3.12,
+   "post_span": 2.44
+  },
+  "n_cols": 9,
+  "conc_m3_per_m2": 0.449,
+  "T1": 0.25032165401803136,
+  "cr_T1": 0.3491874856450132,
+  "cr_roof_drift_X": 0.00023580761007431684,
+  "cr_roof_drift_Y": 0.0004411404460632048,
+  "torsion_ratio_X_acc": 1.3670383466988565,
+  "torsion_ratio_Y_acc": 1.5700022055231426,
+  "area_m2": 85.1,
+  "wall_shear_share_X": 0.9767956167176545,
+  "wall_shear_share_Y": 0.9747628469876403,
+  "share": {
+   "col": 0.044,
+   "beam": 0.296,
+   "wall": 0.215,
+   "slab": 0.445
+  },
+  "wall_share_gravity": 0.6585645225801724,
+  "EC8_T1_walls": 0.2598076211353316
+ },
+ {
+  "code": "P02",
+  "arm": "image",
+  "match": true,
+  "n_cand": 18,
+  "n_pre": 5,
+  "n_post": 5,
+  "ecc_cand_flex": 0.0990636449292176,
+  "ecc_cand_flex_dir": {
+   "y": 0.0990636449292176,
+   "x": 0.05441616796375992
+  },
+  "ecc_cand_shear": 0.08061784888504618,
+  "ecc_cand_shear_dir": {
+   "y": 0.08061784888504618,
+   "x": 0.05485120133166248
+  },
+  "ecc_pre_flex": 0.13385446572600318,
+  "ecc_pre_flex_dir": {
+   "y": 0.13385446572600318,
+   "x": 0.03239898246485521
+  },
+  "ecc_pre_shear": 0.13065042407146507,
+  "ecc_pre_shear_dir": {
+   "y": 0.13065042407146507,
+   "x": 0.03212778492741854
+  },
+  "ecc_post_flex": 0.13385446572600318,
+  "ecc_post_flex_dir": {
+   "y": 0.13385446572600318,
+   "x": 0.03239898246485521
+  },
+  "ecc_post_shear": 0.13065042407146507,
+  "ecc_post_shear_dir": {
+   "y": 0.13065042407146507,
+   "x": 0.03212778492741854
+  },
+  "chk_flexural": "warn",
+  "chk_flexural_value": {
+   "x": 0.0392,
+   "y": 0.1359
+  },
+  "chk_shear": "warn",
+  "chk_shear_value": {
+   "x": 0.039,
+   "y": 0.1327
+  },
+  "slab_area_m2": 85.78844539,
+  "sw_ratio_x": 0.010572694211634787,
+  "sw_ratio_y": 0.015545042155006229,
+  "final_ecc_status": "warn",
+  "final_score": 0.917,
+  "torsion_class": {
+   "r_over_ls": 0.6518,
+   "stiffness": "shear",
+   "r_x_m": 2.586,
+   "r_y_m": 3.982,
+   "l_s_m": 3.968,
+   "e0x_m": 0.117,
+   "e0y_m": 1.108,
+   "flexible": true,
+   "regular": false
+  },
+  "nn_spacing": 1.46,
+  "area_per_col": 5.36,
+  "trib_median_by_source": {
+   "gnn": 5.19,
+   "cover": 3.12,
+   "post_floating": 0.5,
+   "post_span": 3.0
+  },
+  "n_cols": 16,
+  "conc_m3_per_m2": 0.445,
+  "T1": 0.25156537593969996,
+  "cr_T1": 0.3409676362716543,
+  "cr_roof_drift_X": 0.0004970608497235642,
+  "cr_roof_drift_Y": 0.00033440468584244377,
+  "torsion_ratio_X_acc": 1.167843594096522,
+  "torsion_ratio_Y_acc": 1.402649475496027,
+  "area_m2": 85.8,
+  "wall_shear_share_X": 0.9170359145264135,
+  "wall_shear_share_Y": 0.9562828937448182,
+  "share": {
+   "col": 0.079,
+   "beam": 0.296,
+   "wall": 0.176,
+   "slab": 0.45
+  },
+  "wall_share_gravity": 0.48792707909689614,
+  "EC8_T1_walls": 0.2598076211353316
+ },
+ {
+  "code": "P03",
+  "arm": "gt",
+  "match": true,
+  "n_cand": 17,
+  "n_pre": 5,
+  "n_post": 5,
+  "ecc_cand_flex": 0.17944867561975775,
+  "ecc_cand_flex_dir": {
+   "y": 0.17944867561975775,
+   "x": 0.013766026153238324
+  },
+  "ecc_cand_shear": 0.17815786518534005,
+  "ecc_cand_shear_dir": {
+   "y": 0.17815786518534005,
+   "x": 0.01417094003437453
+  },
+  "ecc_pre_flex": 0.054957615247197084,
+  "ecc_pre_flex_dir": {
+   "y": 0.054957615247197084,
+   "x": 0.0001017068233691255
+  },
+  "ecc_pre_shear": 0.054617223833916685,
+  "ecc_pre_shear_dir": {
+   "y": 0.054617223833916685,
+   "x": 0.00016322183207487644
+  },
+  "ecc_post_flex": 0.054957615247197084,
+  "ecc_post_flex_dir": {
+   "y": 0.054957615247197084,
+   "x": 0.0001017068233691255
+  },
+  "ecc_post_shear": 0.054617223833916685,
+  "ecc_post_shear_dir": {
+   "y": 0.054617223833916685,
+   "x": 0.00016322183207487644
+  },
+  "chk_flexural": "pass",
+  "chk_flexural_value": {
+   "x": 0.0049,
+   "y": 0.0447
+  },
+  "chk_shear": "pass",
+  "chk_shear_value": {
+   "x": 0.0046,
+   "y": 0.0443
+  },
+  "slab_area_m2": 66.87387275,
+  "sw_ratio_x": 0.013076070878518097,
+  "sw_ratio_y": 0.02236680692311184,
+  "final_ecc_status": "pass",
+  "final_score": 1.0,
+  "torsion_class": {
+   "r_over_ls": 0.4767,
+   "stiffness": "shear",
+   "r_x_m": 1.83,
+   "r_y_m": 2.287,
+   "l_s_m": 3.838,
+   "e0x_m": 0.834,
+   "e0y_m": 0.326,
+   "flexible": true,
+   "regular": false
+  },
+  "nn_spacing": 1.82,
+  "area_per_col": 5.14,
+  "trib_median_by_source": {
+   "gnn": 3.69,
+   "cover": 4.0,
+   "post_corner": 1.19,
+   "post_span": 1.75
+  },
+  "n_cols": 13,
+  "conc_m3_per_m2": 0.479,
+  "T1": 0.26439664843206256,
+  "cr_T1": 0.37182351860961127,
+  "cr_roof_drift_X": 0.0003369250726701988,
+  "cr_roof_drift_Y": 0.00032449159210100255,
+  "torsion_ratio_X_acc": 1.30575581477768,
+  "torsion_ratio_Y_acc": 1.8020390937575366,
+  "area_m2": 66.9,
+  "wall_shear_share_X": 0.9460516773625544,
+  "wall_shear_share_Y": 0.9587296735402823,
+  "share": {
+   "col": 0.076,
+   "beam": 0.284,
+   "wall": 0.222,
+   "slab": 0.417
+  },
+  "wall_share_gravity": 0.5545473541879549,
+  "EC8_T1_walls": 0.2598076211353316
+ },
+ {
+  "code": "P03",
+  "arm": "image",
+  "match": true,
+  "n_cand": 14,
+  "n_pre": 5,
+  "n_post": 5,
+  "ecc_cand_flex": 0.14599600195315776,
+  "ecc_cand_flex_dir": {
+   "y": 0.14599600195315776,
+   "x": 0.004662034710991326
+  },
+  "ecc_cand_shear": 0.14625713133298288,
+  "ecc_cand_shear_dir": {
+   "y": 0.14625713133298288,
+   "x": 0.004397284898389016
+  },
+  "ecc_pre_flex": 0.05120515406928742,
+  "ecc_pre_flex_dir": {
+   "y": 0.05120515406928742,
+   "x": 0.018403407156546883
+  },
+  "ecc_pre_shear": 0.04838603600878443,
+  "ecc_pre_shear_dir": {
+   "y": 0.04838603600878443,
+   "x": 0.01868432024777915
+  },
+  "ecc_post_flex": 0.05120515406928742,
+  "ecc_post_flex_dir": {
+   "y": 0.05120515406928742,
+   "x": 0.018403407156546883
+  },
+  "ecc_post_shear": 0.04838603600878443,
+  "ecc_post_shear_dir": {
+   "y": 0.04838603600878443,
+   "x": 0.01868432024777915
+  },
+  "chk_flexural": "pass",
+  "chk_flexural_value": {
+   "x": 0.0132,
+   "y": 0.0713
+  },
+  "chk_shear": "pass",
+  "chk_shear_value": {
+   "x": 0.0134,
+   "y": 0.0683
+  },
+  "slab_area_m2": 93.49251665499999,
+  "sw_ratio_x": 0.011404442175137211,
+  "sw_ratio_y": 0.01745348246449982,
+  "final_ecc_status": "pass",
+  "final_score": 1.0,
+  "torsion_class": {
+   "r_over_ls": 0.4993,
+   "stiffness": "shear",
+   "r_x_m": 2.045,
+   "r_y_m": 2.14,
+   "l_s_m": 4.096,
+   "e0x_m": 0.611,
+   "e0y_m": 0.607,
+   "flexible": true,
+   "regular": false
+  },
+  "nn_spacing": 2.42,
+  "area_per_col": 6.23,
+  "trib_median_by_source": {
+   "gnn": 3.5,
+   "cover": 4.19,
+   "post_floating": 1.84,
+   "post_span": 3.56
+  },
+  "n_cols": 15,
+  "conc_m3_per_m2": 0.415,
+  "T1": 0.3081432447861363,
+  "cr_T1": 0.43500072201681994,
+  "cr_roof_drift_X": 0.0004923868760129524,
+  "cr_roof_drift_Y": 0.0004056941878561897,
+  "torsion_ratio_X_acc": 1.361983997411042,
+  "torsion_ratio_Y_acc": 1.7291851209569646,
+  "area_m2": 93.5,
+  "wall_shear_share_X": 0.9526776660405694,
+  "wall_shear_share_Y": 0.9567552884726166,
+  "share": {
+   "col": 0.073,
+   "beam": 0.237,
+   "wall": 0.209,
+   "slab": 0.482
+  },
+  "wall_share_gravity": 0.4757553370183223,
+  "EC8_T1_walls": 0.2598076211353316
+ },
+ {
+  "code": "P04",
+  "arm": "gt",
+  "match": true,
+  "n_cand": 11,
+  "n_pre": 4,
+  "n_post": 4,
+  "ecc_cand_flex": 0.29158628286614674,
+  "ecc_cand_flex_dir": {
+   "y": 0.29158628286614674,
+   "x": 0.008940602591745558
+  },
+  "ecc_cand_shear": 0.24726342467506363,
+  "ecc_cand_shear_dir": {
+   "y": 0.24726342467506363,
+   "x": 0.00970276567887912
+  },
+  "ecc_pre_flex": 0.10255258821942984,
+  "ecc_pre_flex_dir": {
+   "y": 0.03413194741054091,
+   "x": 0.10255258821942984
+  },
+  "ecc_pre_shear": 0.10225788122634301,
+  "ecc_pre_shear_dir": {
+   "y": 0.028364092998264846,
+   "x": 0.10225788122634301
+  },
+  "ecc_post_flex": 0.10255258821942984,
+  "ecc_post_flex_dir": {
+   "y": 0.03413194741054091,
+   "x": 0.10255258821942984
+  },
+  "ecc_post_shear": 0.10225788122634301,
+  "ecc_post_shear_dir": {
+   "y": 0.028364092998264846,
+   "x": 0.10225788122634301
+  },
+  "chk_flexural": "warn",
+  "chk_flexural_value": {
+   "x": 0.1039,
+   "y": 0.0345
+  },
+  "chk_shear": "warn",
+  "chk_shear_value": {
+   "x": 0.1036,
+   "y": 0.0286
+  },
+  "slab_area_m2": 90.91143383000001,
+  "sw_ratio_x": 0.010704869112721593,
+  "sw_ratio_y": 0.009190263147343431,
+  "final_ecc_status": "warn",
+  "final_score": 0.917,
+  "torsion_class": {
+   "r_over_ls": 0.9908,
+   "stiffness": "shear",
+   "r_x_m": 4.303,
+   "r_y_m": 4.14,
+   "l_s_m": 4.178,
+   "e0x_m": 0.853,
+   "e0y_m": 0.461,
+   "flexible": true,
+   "regular": false
+  },
+  "nn_spacing": 2.24,
+  "area_per_col": 7.58,
+  "trib_median_by_source": {
+   "gnn": 6.81,
+   "span_rule": 8.56,
+   "post_corner": 1.81,
+   "post_span": 3.66
+  },
+  "n_cols": 12,
+  "conc_m3_per_m2": 0.404,
+  "T1": 0.25451457402793637,
+  "cr_T1": 0.35382006811146366,
+  "cr_roof_drift_X": 0.0004946241119574709,
+  "cr_roof_drift_Y": 0.0004570998504772308,
+  "torsion_ratio_X_acc": 1.1760117221055264,
+  "torsion_ratio_Y_acc": 1.3873374378398962,
+  "area_m2": 90.9,
+  "wall_shear_share_X": 0.9445120681661573,
+  "wall_shear_share_Y": 0.9491044855043941,
+  "share": {
+   "col": 0.061,
+   "beam": 0.297,
+   "wall": 0.148,
+   "slab": 0.495
+  },
+  "wall_share_gravity": 0.39130829377802684,
+  "EC8_T1_walls": 0.2598076211353316
+ },
+ {
+  "code": "P04",
+  "arm": "image",
+  "match": true,
+  "n_cand": 17,
+  "n_pre": 5,
+  "n_post": 5,
+  "ecc_cand_flex": 0.08261136086377441,
+  "ecc_cand_flex_dir": {
+   "y": 0.08261136086377441,
+   "x": 0.06683159542796882
+  },
+  "ecc_cand_shear": 0.06760328803729311,
+  "ecc_cand_shear_dir": {
+   "y": 0.06709815018769694,
+   "x": 0.06760328803729311
+  },
+  "ecc_pre_flex": 0.15920482520459867,
+  "ecc_pre_flex_dir": {
+   "y": 0.15920482520459867,
+   "x": 0.06127913817755169
+  },
+  "ecc_pre_shear": 0.15195079722324234,
+  "ecc_pre_shear_dir": {
+   "y": 0.15195079722324234,
+   "x": 0.061982662077628314
+  },
+  "ecc_post_flex": 0.15920482520459867,
+  "ecc_post_flex_dir": {
+   "y": 0.15920482520459867,
+   "x": 0.06127913817755169
+  },
+  "ecc_post_shear": 0.15195079722324234,
+  "ecc_post_shear_dir": {
+   "y": 0.15195079722324234,
+   "x": 0.061982662077628314
+  },
+  "chk_flexural": "warn",
+  "chk_flexural_value": {
+   "x": 0.0647,
+   "y": 0.1851
+  },
+  "chk_shear": "warn",
+  "chk_shear_value": {
+   "x": 0.0654,
+   "y": 0.1774
+  },
+  "slab_area_m2": 88.82337907,
+  "sw_ratio_x": 0.01094410627222268,
+  "sw_ratio_y": 0.011302091977483242,
+  "final_ecc_status": "warn",
+  "final_score": 0.917,
+  "torsion_class": {
+   "r_over_ls": 0.9358,
+   "stiffness": "shear",
+   "r_x_m": 4.02,
+   "r_y_m": 3.879,
+   "l_s_m": 4.145,
+   "e0x_m": 0.375,
+   "e0y_m": 1.479,
+   "flexible": true,
+   "regular": false
+  },
+  "nn_spacing": 1.92,
+  "area_per_col": 5.92,
+  "trib_median_by_source": {
+   "gnn": 3.94,
+   "post_corner": 1.75,
+   "post_span": 2.03
+  },
+  "n_cols": 15,
+  "conc_m3_per_m2": 0.439,
+  "T1": 0.26670682088049463,
+  "cr_T1": 0.3701921090989872,
+  "cr_roof_drift_X": 0.0005726467907569723,
+  "cr_roof_drift_Y": 0.0006040764929798753,
+  "torsion_ratio_X_acc": 1.0944019516781123,
+  "torsion_ratio_Y_acc": 1.3167072905584294,
+  "area_m2": 88.8,
+  "wall_shear_share_X": 0.9175639073144456,
+  "wall_shear_share_Y": 0.927670136590732,
+  "share": {
+   "col": 0.072,
+   "beam": 0.32,
+   "wall": 0.152,
+   "slab": 0.455
+  },
+  "wall_share_gravity": 0.3135402306317686,
+  "EC8_T1_walls": 0.2598076211353316
+ },
+ {
+  "code": "P05",
+  "arm": "gt",
+  "match": true,
+  "n_cand": 10,
+  "n_pre": 6,
+  "n_post": 6,
+  "ecc_cand_flex": 0.12990331012794912,
+  "ecc_cand_flex_dir": {
+   "y": 0.10951771589055333,
+   "x": 0.12990331012794912
+  },
+  "ecc_cand_shear": 0.12799340805928394,
+  "ecc_cand_shear_dir": {
+   "y": 0.09090503873731406,
+   "x": 0.12799340805928394
+  },
+  "ecc_pre_flex": 0.19738292089844542,
+  "ecc_pre_flex_dir": {
+   "y": 0.19738292089844542,
+   "x": 0.07741849614318874
+  },
+  "ecc_pre_shear": 0.19005817713778764,
+  "ecc_pre_shear_dir": {
+   "y": 0.19005817713778764,
+   "x": 0.07685212716483673
+  },
+  "ecc_post_flex": 0.19738292089844542,
+  "ecc_post_flex_dir": {
+   "y": 0.19738292089844542,
+   "x": 0.07741849614318874
+  },
+  "ecc_post_shear": 0.19005817713778764,
+  "ecc_post_shear_dir": {
+   "y": 0.19005817713778764,
+   "x": 0.07685212716483673
+  },
+  "chk_flexural": "fail",
+  "chk_flexural_value": {
+   "x": 0.0896,
+   "y": 0.2014
+  },
+  "chk_shear": "warn",
+  "chk_shear_value": {
+   "x": 0.089,
+   "y": 0.194
+  },
+  "slab_area_m2": 123.07998967999998,
+  "sw_ratio_x": 0.01085493266186956,
+  "sw_ratio_y": 0.01243313396416918,
+  "final_ecc_status": "warn",
+  "final_score": 0.917,
+  "torsion_class": {
+   "r_over_ls": 1.3664,
+   "stiffness": "shear",
+   "r_x_m": 7.674,
+   "r_y_m": 6.318,
+   "l_s_m": 4.624,
+   "e0x_m": 0.789,
+   "e0y_m": 2.495,
+   "flexible": false,
+   "regular": false
+  },
+  "nn_spacing": 2.11,
+  "area_per_col": 7.69,
+  "trib_median_by_source": {
+   "gnn": 3.81,
+   "span_rule": 9.81,
+   "post_floating": 0.66,
+   "post_span": 5.12
+  },
+  "n_cols": 16,
+  "conc_m3_per_m2": 0.386,
+  "T1": 0.22276855643214655,
+  "cr_T1": 0.30148643825711224,
+  "cr_roof_drift_X": 0.00040870763547561556,
+  "cr_roof_drift_Y": 0.00039500482958572354,
+  "torsion_ratio_X_acc": 1.0969160441756856,
+  "torsion_ratio_Y_acc": 1.131342929259313,
+  "area_m2": 123.1,
+  "wall_shear_share_X": 0.9587764396141503,
+  "wall_shear_share_Y": 0.9489043531448473,
+  "share": {
+   "col": 0.063,
+   "beam": 0.239,
+   "wall": 0.181,
+   "slab": 0.518
+  },
+  "wall_share_gravity": 0.46511695272634257,
+  "EC8_T1_walls": 0.2598076211353316
+ },
+ {
+  "code": "P05",
+  "arm": "image",
+  "match": true,
+  "n_cand": 22,
+  "n_pre": 7,
+  "n_post": 7,
+  "ecc_cand_flex": 0.07759269125243887,
+  "ecc_cand_flex_dir": {
+   "y": 0.07321915726243257,
+   "x": 0.07759269125243887
+  },
+  "ecc_cand_shear": 0.07636261091538296,
+  "ecc_cand_shear_dir": {
+   "y": 0.05807021719904342,
+   "x": 0.07636261091538296
+  },
+  "ecc_pre_flex": 0.06466661356267724,
+  "ecc_pre_flex_dir": {
+   "y": 0.06466661356267724,
+   "x": 0.04565378377820421
+  },
+  "ecc_pre_shear": 0.07621270386185539,
+  "ecc_pre_shear_dir": {
+   "y": 0.07621270386185539,
+   "x": 0.04700310132155306
+  },
+  "ecc_post_flex": 0.06466661356267724,
+  "ecc_post_flex_dir": {
+   "y": 0.06466661356267724,
+   "x": 0.04565378377820421
+  },
+  "ecc_post_shear": 0.07621270386185539,
+  "ecc_post_shear_dir": {
+   "y": 0.07621270386185539,
+   "x": 0.04700310132155306
+  },
+  "chk_flexural": "pass",
+  "chk_flexural_value": {
+   "x": 0.0863,
+   "y": 0.0611
+  },
+  "chk_shear": "pass",
+  "chk_shear_value": {
+   "x": 0.0878,
+   "y": 0.0728
+  },
+  "slab_area_m2": 119.6488553,
+  "sw_ratio_x": 0.01530800270013114,
+  "sw_ratio_y": 0.014023535752121818,
+  "final_ecc_status": "pass",
+  "final_score": 1.0,
+  "torsion_class": {
+   "r_over_ls": 0.9008,
+   "stiffness": "shear",
+   "r_x_m": 6.169,
+   "r_y_m": 4.132,
+   "l_s_m": 4.586,
+   "e0x_m": 0.652,
+   "e0y_m": 1.018,
+   "flexible": true,
+   "regular": false
+  },
+  "nn_spacing": 4.29,
+  "area_per_col": 11.96,
+  "trib_median_by_source": {
+   "gnn": 3.06,
+   "post_corner": 3.69,
+   "post_span": 3.25
+  },
+  "n_cols": 10,
+  "conc_m3_per_m2": 0.397,
+  "T1": 0.22701456210792795,
+  "cr_T1": 0.32013129269867396,
+  "cr_roof_drift_X": 0.00029732805257005863,
+  "cr_roof_drift_Y": 0.0004224274519129908,
+  "torsion_ratio_X_acc": 1.6104106807697864,
+  "torsion_ratio_Y_acc": 1.163917199978635,
+  "area_m2": 119.6,
+  "wall_shear_share_X": 0.983147086176349,
+  "wall_shear_share_Y": 0.9725021861889878,
+  "share": {
+   "col": 0.039,
+   "beam": 0.235,
+   "wall": 0.222,
+   "slab": 0.504
+  },
+  "wall_share_gravity": 0.6226138630084991,
+  "EC8_T1_walls": 0.2598076211353316
+ },
+ {
+  "code": "P06",
+  "arm": "gt",
+  "match": true,
+  "n_cand": 18,
+  "n_pre": 5,
+  "n_post": 5,
+  "ecc_cand_flex": 0.1875675358192932,
+  "ecc_cand_flex_dir": {
+   "y": 0.1875675358192932,
+   "x": 0.04415226300198438
+  },
+  "ecc_cand_shear": 0.17308836163307478,
+  "ecc_cand_shear_dir": {
+   "y": 0.17308836163307478,
+   "x": 0.037883560729666886
+  },
+  "ecc_pre_flex": 0.07958002877195013,
+  "ecc_pre_flex_dir": {
+   "y": 0.07958002877195013,
+   "x": 0.03468758575212314
+  },
+  "ecc_pre_shear": 0.08155333949305209,
+  "ecc_pre_shear_dir": {
+   "y": 0.08155333949305209,
+   "x": 0.04126752234673307
+  },
+  "ecc_post_flex": 0.07958002877195013,
+  "ecc_post_flex_dir": {
+   "y": 0.07958002877195013,
+   "x": 0.03468758575212314
+  },
+  "ecc_post_shear": 0.08155333949305209,
+  "ecc_post_shear_dir": {
+   "y": 0.08155333949305209,
+   "x": 0.04126752234673307
+  },
+  "chk_flexural": "pass",
+  "chk_flexural_value": {
+   "x": 0.0368,
+   "y": 0.0847
+  },
+  "chk_shear": "pass",
+  "chk_shear_value": {
+   "x": 0.0434,
+   "y": 0.0867
+  },
+  "slab_area_m2": 125.90403749500001,
+  "sw_ratio_x": 0.013383208620826918,
+  "sw_ratio_y": 0.012284951545429388,
+  "final_ecc_status": "pass",
+  "final_score": 1.0,
+  "torsion_class": {
+   "r_over_ls": 1.0254,
+   "stiffness": "shear",
+   "r_x_m": 5.53,
+   "r_y_m": 7.315,
+   "l_s_m": 5.393,
+   "e0x_m": 0.922,
+   "e0y_m": 1.02,
+   "flexible": false,
+   "regular": true
+  },
+  "nn_spacing": 2.94,
+  "area_per_col": 8.39,
+  "trib_median_by_source": {
+   "gnn": 8.78,
+   "span_rule": 10.22,
+   "post_corner": 2.5,
+   "post_span": 5.31
+  },
+  "n_cols": 15,
+  "conc_m3_per_m2": 0.401,
+  "T1": 0.2417044206827286,
+  "cr_T1": 0.34118490687480785,
+  "cr_roof_drift_X": 0.0005234513804613654,
+  "cr_roof_drift_Y": 0.00036971049440129094,
+  "torsion_ratio_X_acc": 1.1224122618401724,
+  "torsion_ratio_Y_acc": 1.5325776279799046,
+  "area_m2": 125.9,
+  "wall_shear_share_X": 0.9490736085586936,
+  "wall_shear_share_Y": 0.9682207980961597,
+  "share": {
+   "col": 0.057,
+   "beam": 0.252,
+   "wall": 0.192,
+   "slab": 0.499
+  },
+  "wall_share_gravity": 0.4136266298520822,
+  "EC8_T1_walls": 0.2598076211353316
+ },
+ {
+  "code": "P06",
+  "arm": "image",
+  "match": true,
+  "n_cand": 22,
+  "n_pre": 6,
+  "n_post": 6,
+  "ecc_cand_flex": 0.1121132352951162,
+  "ecc_cand_flex_dir": {
+   "y": 0.1121132352951162,
+   "x": 0.04964249980571809
+  },
+  "ecc_cand_shear": 0.09901840207854862,
+  "ecc_cand_shear_dir": {
+   "y": 0.09901840207854862,
+   "x": 0.04509572457700155
+  },
+  "ecc_pre_flex": 0.04431210359186468,
+  "ecc_pre_flex_dir": {
+   "y": 0.041762265597497496,
+   "x": 0.04431210359186468
+  },
+  "ecc_pre_shear": 0.05073130079419346,
+  "ecc_pre_shear_dir": {
+   "y": 0.044153060479245713,
+   "x": 0.05073130079419346
+  },
+  "ecc_post_flex": 0.04431210359186468,
+  "ecc_post_flex_dir": {
+   "y": 0.041762265597497496,
+   "x": 0.04431210359186468
+  },
+  "ecc_post_shear": 0.05073130079419346,
+  "ecc_post_shear_dir": {
+   "y": 0.044153060479245713,
+   "x": 0.05073130079419346
+  },
+  "chk_flexural": "pass",
+  "chk_flexural_value": {
+   "x": 0.0531,
+   "y": 0.0423
+  },
+  "chk_shear": "pass",
+  "chk_shear_value": {
+   "x": 0.0597,
+   "y": 0.0447
+  },
+  "slab_area_m2": 125.64412117500001,
+  "sw_ratio_x": 0.016730388818368847,
+  "sw_ratio_y": 0.012488646387318727,
+  "final_ecc_status": "pass",
+  "final_score": 1.0,
+  "torsion_class": {
+   "r_over_ls": 1.0319,
+   "stiffness": "shear",
+   "r_x_m": 5.523,
+   "r_y_m": 6.328,
+   "l_s_m": 5.352,
+   "e0x_m": 1.212,
+   "e0y_m": 0.478,
+   "flexible": false,
+   "regular": true
+  },
+  "nn_spacing": 3.63,
+  "area_per_col": 9.66,
+  "trib_median_by_source": {
+   "gnn": 11.19,
+   "span_rule": 7.5,
+   "post_corner": 2.25,
+   "post_span": 5.31
+  },
+  "n_cols": 13,
+  "conc_m3_per_m2": 0.414,
+  "T1": 0.2026529156053251,
+  "cr_T1": 0.2811262750090285,
+  "cr_roof_drift_X": 0.0003279710018993209,
+  "cr_roof_drift_Y": 0.00033874028061051976,
+  "torsion_ratio_X_acc": 1.1088621402761851,
+  "torsion_ratio_Y_acc": 1.3476940449215256,
+  "area_m2": 125.6,
+  "wall_shear_share_X": 0.9691657811335029,
+  "wall_shear_share_Y": 0.9726597230997361,
+  "share": {
+   "col": 0.047,
+   "beam": 0.259,
+   "wall": 0.212,
+   "slab": 0.483
+  },
+  "wall_share_gravity": 0.5280035007754847,
+  "EC8_T1_walls": 0.2598076211353316
+ },
+ {
+  "code": "P07",
+  "arm": "gt",
+  "match": true,
+  "n_cand": 28,
+  "n_pre": 8,
+  "n_post": 8,
+  "ecc_cand_flex": 0.24822302348664976,
+  "ecc_cand_flex_dir": {
+   "y": 0.14292659662566876,
+   "x": 0.24822302348664976
+  },
+  "ecc_cand_shear": 0.20076277669501782,
+  "ecc_cand_shear_dir": {
+   "y": 0.14127013606056105,
+   "x": 0.20076277669501782
+  },
+  "ecc_pre_flex": 0.09261421727825933,
+  "ecc_pre_flex_dir": {
+   "y": 0.012809144355718066,
+   "x": 0.09261421727825933
+  },
+  "ecc_pre_shear": 0.09224614747132696,
+  "ecc_pre_shear_dir": {
+   "y": 0.014296478005620838,
+   "x": 0.09224614747132696
+  },
+  "ecc_post_flex": 0.09261421727825933,
+  "ecc_post_flex_dir": {
+   "y": 0.012809144355718066,
+   "x": 0.09261421727825933
+  },
+  "ecc_post_shear": 0.09224614747132696,
+  "ecc_post_shear_dir": {
+   "y": 0.014296478005620838,
+   "x": 0.09224614747132696
+  },
+  "chk_flexural": "pass",
+  "chk_flexural_value": {
+   "x": 0.0953,
+   "y": 0.0068
+  },
+  "chk_shear": "pass",
+  "chk_shear_value": {
+   "x": 0.095,
+   "y": 0.0083
+  },
+  "slab_area_m2": 131.214831885,
+  "sw_ratio_x": 0.013180674586511513,
+  "sw_ratio_y": 0.012960158356872477,
+  "final_ecc_status": "pass",
+  "final_score": 1.0,
+  "torsion_class": {
+   "r_over_ls": 0.6963,
+   "stiffness": "shear",
+   "r_x_m": 3.614,
+   "r_y_m": 4.11,
+   "l_s_m": 5.189,
+   "e0x_m": 0.975,
+   "e0y_m": 0.853,
+   "flexible": true,
+   "regular": false
+  },
+  "nn_spacing": 1.86,
+  "area_per_col": 6.91,
+  "trib_median_by_source": {
+   "gnn": 2.94,
+   "span_rule": 7.0,
+   "post_beam_end": 4.44,
+   "post_corner": 3.06,
+   "post_span": 2.56
+  },
+  "n_cols": 19,
+  "conc_m3_per_m2": 0.433,
+  "T1": 0.25519073370338785,
+  "cr_T1": 0.3537184962987929,
+  "cr_roof_drift_X": 0.0003610896113977056,
+  "cr_roof_drift_Y": 0.0003531875808633004,
+  "torsion_ratio_X_acc": 1.2758082077621005,
+  "torsion_ratio_Y_acc": 1.6065926107008042,
+  "area_m2": 131.2,
+  "wall_shear_share_X": 0.9511649441711753,
+  "wall_shear_share_Y": 0.9596326867050395,
+  "share": {
+   "col": 0.063,
+   "beam": 0.295,
+   "wall": 0.181,
+   "slab": 0.462
+  },
+  "wall_share_gravity": 0.5246185073754718,
+  "EC8_T1_walls": 0.2598076211353316
+ },
+ {
+  "code": "P07",
+  "arm": "image",
+  "match": true,
+  "n_cand": 28,
+  "n_pre": 7,
+  "n_post": 7,
+  "ecc_cand_flex": 0.19657953116840932,
+  "ecc_cand_flex_dir": {
+   "y": 0.15055914549900282,
+   "x": 0.19657953116840932
+  },
+  "ecc_cand_shear": 0.14914448319478324,
+  "ecc_cand_shear_dir": {
+   "y": 0.14914448319478324,
+   "x": 0.14884626220670627
+  },
+  "ecc_pre_flex": 0.08472433642700677,
+  "ecc_pre_flex_dir": {
+   "y": 0.08472433642700677,
+   "x": 0.0555669851400124
+  },
+  "ecc_pre_shear": 0.07753513301577715,
+  "ecc_pre_shear_dir": {
+   "y": 0.07753513301577715,
+   "x": 0.056882970621793635
+  },
+  "ecc_post_flex": 0.08472433642700677,
+  "ecc_post_flex_dir": {
+   "y": 0.08472433642700677,
+   "x": 0.0555669851400124
+  },
+  "ecc_post_shear": 0.07753513301577715,
+  "ecc_post_shear_dir": {
+   "y": 0.07753513301577715,
+   "x": 0.056882970621793635
+  },
+  "chk_flexural": "pass",
+  "chk_flexural_value": {
+   "x": 0.0601,
+   "y": 0.0927
+  },
+  "chk_shear": "pass",
+  "chk_shear_value": {
+   "x": 0.0614,
+   "y": 0.0855
+  },
+  "slab_area_m2": 130.82762412000002,
+  "sw_ratio_x": 0.016130003232837118,
+  "sw_ratio_y": 0.013130139842823888,
+  "final_ecc_status": "pass",
+  "final_score": 1.0,
+  "torsion_class": {
+   "r_over_ls": 0.659,
+   "stiffness": "shear",
+   "r_x_m": 4.487,
+   "r_y_m": 3.424,
+   "l_s_m": 5.195,
+   "e0x_m": 0.429,
+   "e0y_m": 0.1,
+   "flexible": true,
+   "regular": false
+  },
+  "nn_spacing": 2.2,
+  "area_per_col": 8.18,
+  "trib_median_by_source": {
+   "gnn": 4.41,
+   "span_rule": 4.0,
+   "post_corner": 3.5,
+   "post_span": 1.88
+  },
+  "n_cols": 16,
+  "conc_m3_per_m2": 0.442,
+  "T1": 0.2065350657117406,
+  "cr_T1": 0.2915036574350828,
+  "cr_roof_drift_X": 0.0002479343963703521,
+  "cr_roof_drift_Y": 0.00031303479152339084,
+  "torsion_ratio_X_acc": 1.183128850087688,
+  "torsion_ratio_Y_acc": 1.421405252660882,
+  "area_m2": 130.8,
+  "wall_shear_share_X": 0.9744438279219979,
+  "wall_shear_share_Y": 0.9675082392205728,
+  "share": {
+   "col": 0.052,
+   "beam": 0.297,
+   "wall": 0.199,
+   "slab": 0.452
+  },
+  "wall_share_gravity": 0.5912840107398278,
+  "EC8_T1_walls": 0.2598076211353316
+ },
+ {
+  "code": "P08",
+  "arm": "gt",
+  "match": true,
+  "n_cand": 31,
+  "n_pre": 9,
+  "n_post": 10,
+  "ecc_cand_flex": 0.3497035031987272,
+  "ecc_cand_flex_dir": {
+   "y": 0.3497035031987272,
+   "x": 0.14678155776639115
+  },
+  "ecc_cand_shear": 0.32546384336594975,
+  "ecc_cand_shear_dir": {
+   "y": 0.32546384336594975,
+   "x": 0.11348031647911054
+  },
+  "ecc_pre_flex": 0.2010352337644051,
+  "ecc_pre_flex_dir": {
+   "y": 0.037413113428219104,
+   "x": 0.2010352337644051
+  },
+  "ecc_pre_shear": 0.18387036590175548,
+  "ecc_pre_shear_dir": {
+   "y": 0.04214473639587972,
+   "x": 0.18387036590175548
+  },
+  "ecc_post_flex": 0.1974556853501715,
+  "ecc_post_flex_dir": {
+   "y": 0.037413113428219104,
+   "x": 0.1974556853501715
+  },
+  "ecc_post_shear": 0.17888131335850274,
+  "ecc_post_shear_dir": {
+   "y": 0.04214473639587972,
+   "x": 0.17888131335850274
+  },
+  "chk_flexural": "fail",
+  "chk_flexural_value": {
+   "x": 0.2002,
+   "y": 0.0327
+  },
+  "chk_shear": "warn",
+  "chk_shear_value": {
+   "x": 0.1815,
+   "y": 0.0376
+  },
+  "slab_area_m2": 178.630575105,
+  "sw_ratio_x": 0.012704991845130523,
+  "sw_ratio_y": 0.021188240018682327,
+  "final_ecc_status": "warn",
+  "final_score": 0.917,
+  "torsion_class": {
+   "r_over_ls": 0.5688,
+   "stiffness": "shear",
+   "r_x_m": 3.57,
+   "r_y_m": 8.448,
+   "l_s_m": 6.277,
+   "e0x_m": 4.518,
+   "e0y_m": 1.13,
+   "flexible": true,
+   "regular": false
+  },
+  "nn_spacing": 4.03,
+  "area_per_col": 11.91,
+  "trib_median_by_source": {
+   "gnn": 4.88,
+   "span_rule": 5.0,
+   "cover": 5.25,
+   "post_corner": 1.75,
+   "post_span": 4.31
+  },
+  "n_cols": 15,
+  "conc_m3_per_m2": 0.427,
+  "T1": 0.21079054103415168,
+  "cr_T1": 0.2959606342982511,
+  "cr_roof_drift_X": 0.0003213342919142879,
+  "cr_roof_drift_Y": 0.0001644702828706544,
+  "torsion_ratio_X_acc": 1.1634491549171373,
+  "torsion_ratio_Y_acc": 2.326234160122044,
+  "area_m2": 178.6,
+  "wall_shear_share_X": 0.9739749953747046,
+  "wall_shear_share_Y": 0.9872336054759037,
+  "share": {
+   "col": 0.037,
+   "beam": 0.257,
+   "wall": 0.238,
+   "slab": 0.468
+  },
+  "wall_share_gravity": 0.6771029722660125,
+  "EC8_T1_walls": 0.2598076211353316
+ },
+ {
+  "code": "P08",
+  "arm": "image",
+  "match": true,
+  "n_cand": 24,
+  "n_pre": 10,
+  "n_post": 10,
+  "ecc_cand_flex": 0.35096614112668695,
+  "ecc_cand_flex_dir": {
+   "y": 0.35096614112668695,
+   "x": 0.14681434807770596
+  },
+  "ecc_cand_shear": 0.32763500742737295,
+  "ecc_cand_shear_dir": {
+   "y": 0.32763500742737295,
+   "x": 0.11224435679010385
+  },
+  "ecc_pre_flex": 0.14743990896030532,
+  "ecc_pre_flex_dir": {
+   "y": 0.040571624670172675,
+   "x": 0.14743990896030532
+  },
+  "ecc_pre_shear": 0.14789655721689826,
+  "ecc_pre_shear_dir": {
+   "y": 0.045306606138917516,
+   "x": 0.14789655721689826
+  },
+  "ecc_post_flex": 0.14743990896030532,
+  "ecc_post_flex_dir": {
+   "y": 0.040571624670172675,
+   "x": 0.14743990896030532
+  },
+  "ecc_post_shear": 0.14789655721689826,
+  "ecc_post_shear_dir": {
+   "y": 0.045306606138917516,
+   "x": 0.14789655721689826
+  },
+  "chk_flexural": "warn",
+  "chk_flexural_value": {
+   "x": 0.152,
+   "y": 0.0324
+  },
+  "chk_shear": "warn",
+  "chk_shear_value": {
+   "x": 0.1524,
+   "y": 0.0373
+  },
+  "slab_area_m2": 177.97227928000004,
+  "sw_ratio_x": 0.012816602727278395,
+  "sw_ratio_y": 0.014711911937030732,
+  "final_ecc_status": "warn",
+  "final_score": 0.917,
+  "torsion_class": {
+   "r_over_ls": 0.5478,
+   "stiffness": "shear",
+   "r_x_m": 3.435,
+   "r_y_m": 3.802,
+   "l_s_m": 6.27,
+   "e0x_m": 2.629,
+   "e0y_m": 1.173,
+   "flexible": true,
+   "regular": false
+  },
+  "nn_spacing": 2.23,
+  "area_per_col": 9.89,
+  "trib_median_by_source": {
+   "gnn": 5.25,
+   "span_rule": 5.56,
+   "cover": 6.22,
+   "post_corner": 1.72,
+   "post_span": 5.09
+  },
+  "n_cols": 18,
+  "conc_m3_per_m2": 0.391,
+  "T1": 0.3354596955446196,
+  "cr_T1": 0.47245092494660657,
+  "cr_roof_drift_X": 0.0003994341411007799,
+  "cr_roof_drift_Y": 0.000498915890323798,
+  "torsion_ratio_X_acc": 1.4314457258389237,
+  "torsion_ratio_Y_acc": 2.3419213937199923,
+  "area_m2": 178.0,
+  "wall_shear_share_X": 0.9626590669464155,
+  "wall_shear_share_Y": 0.9678791847782231,
+  "share": {
+   "col": 0.048,
+   "beam": 0.229,
+   "wall": 0.211,
+   "slab": 0.511
+  },
+  "wall_share_gravity": 0.5373816798772926,
+  "EC8_T1_walls": 0.2598076211353316
+ },
+ {
+  "code": "P09",
+  "arm": "gt",
+  "match": true,
+  "n_cand": 29,
+  "n_pre": 5,
+  "n_post": 5,
+  "ecc_cand_flex": 0.31620548008740823,
+  "ecc_cand_flex_dir": {
+   "y": 0.039459057665198596,
+   "x": 0.31620548008740823
+  },
+  "ecc_cand_shear": 0.22995265864287143,
+  "ecc_cand_shear_dir": {
+   "y": 0.016756529034705602,
+   "x": 0.22995265864287143
+  },
+  "ecc_pre_flex": 0.08644170662649392,
+  "ecc_pre_flex_dir": {
+   "y": 0.08644170662649392,
+   "x": 0.0011432373803014634
+  },
+  "ecc_pre_shear": 0.07670268834772596,
+  "ecc_pre_shear_dir": {
+   "y": 0.07670268834772596,
+   "x": 0.005087657864532344
+  },
+  "ecc_post_flex": 0.08644170662649392,
+  "ecc_post_flex_dir": {
+   "y": 0.08644170662649392,
+   "x": 0.0011432373803014634
+  },
+  "ecc_post_shear": 0.07670268834772596,
+  "ecc_post_shear_dir": {
+   "y": 0.07670268834772596,
+   "x": 0.005087657864532344
+  },
+  "chk_flexural": "pass",
+  "chk_flexural_value": {
+   "x": 0.0,
+   "y": 0.0842
+  },
+  "chk_shear": "pass",
+  "chk_shear_value": {
+   "x": 0.004,
+   "y": 0.0742
+  },
+  "slab_area_m2": 177.823414305,
+  "sw_ratio_x": 0.010129093556322265,
+  "sw_ratio_y": 0.010377612572632465,
+  "final_ecc_status": "pass",
+  "final_score": 1.0,
+  "torsion_class": {
+   "r_over_ls": 0.547,
+   "stiffness": "shear",
+   "r_x_m": 4.588,
+   "r_y_m": 3.112,
+   "l_s_m": 5.69,
+   "e0x_m": 0.067,
+   "e0y_m": 0.8,
+   "flexible": true,
+   "regular": false
+  },
+  "nn_spacing": 2.1,
+  "area_per_col": 9.36,
+  "trib_median_by_source": {
+   "gnn": 3.94,
+   "span_rule": 5.34,
+   "post_corner": 2.69,
+   "post_span": 3.38
+  },
+  "n_cols": 19,
+  "conc_m3_per_m2": 0.378,
+  "T1": 0.22276831841592573,
+  "cr_T1": 0.3141400597833389,
+  "cr_roof_drift_X": 0.00018259945106465717,
+  "cr_roof_drift_Y": 0.00037051589609426696,
+  "torsion_ratio_X_acc": 1.4558909428912792,
+  "torsion_ratio_Y_acc": 1.2819617313622134,
+  "area_m2": 177.8,
+  "wall_shear_share_X": 0.9751994746567808,
+  "wall_shear_share_Y": 0.9736865161123003,
+  "share": {
+   "col": 0.054,
+   "beam": 0.254,
+   "wall": 0.163,
+   "slab": 0.529
+  },
+  "wall_share_gravity": 0.47451680214575187,
+  "EC8_T1_walls": 0.2598076211353316
+ },
+ {
+  "code": "P09",
+  "arm": "image",
+  "match": true,
+  "n_cand": 30,
+  "n_pre": 5,
+  "n_post": 5,
+  "ecc_cand_flex": 0.3105768022187442,
+  "ecc_cand_flex_dir": {
+   "y": 0.05679360564664546,
+   "x": 0.3105768022187442
+  },
+  "ecc_cand_shear": 0.22455735700521057,
+  "ecc_cand_shear_dir": {
+   "y": 0.03733359342753887,
+   "x": 0.22455735700521057
+  },
+  "ecc_pre_flex": 0.0733258906980048,
+  "ecc_pre_flex_dir": {
+   "y": 0.0733258906980048,
+   "x": 0.06321504992782619
+  },
+  "ecc_pre_shear": 0.0664292645331647,
+  "ecc_pre_shear_dir": {
+   "y": 0.0638378577354881,
+   "x": 0.0664292645331647
+  },
+  "ecc_post_flex": 0.0733258906980048,
+  "ecc_post_flex_dir": {
+   "y": 0.0733258906980048,
+   "x": 0.06321504992782619
+  },
+  "ecc_post_shear": 0.0664292645331647,
+  "ecc_post_shear_dir": {
+   "y": 0.0638378577354881,
+   "x": 0.0664292645331647
+  },
+  "chk_flexural": "pass",
+  "chk_flexural_value": {
+   "x": 0.0587,
+   "y": 0.0748
+  },
+  "chk_shear": "pass",
+  "chk_shear_value": {
+   "x": 0.0619,
+   "y": 0.0651
+  },
+  "slab_area_m2": 175.64635349999998,
+  "sw_ratio_x": 0.010249458438088213,
+  "sw_ratio_y": 0.013043253983635936,
+  "final_ecc_status": "pass",
+  "final_score": 1.0,
+  "torsion_class": {
+   "r_over_ls": 0.6506,
+   "stiffness": "shear",
+   "r_x_m": 4.415,
+   "r_y_m": 3.679,
+   "l_s_m": 5.655,
+   "e0x_m": 1.026,
+   "e0y_m": 0.704,
+   "flexible": true,
+   "regular": false
+  },
+  "nn_spacing": 1.82,
+  "area_per_col": 7.64,
+  "trib_median_by_source": {
+   "gnn": 6.12,
+   "span_rule": 4.62,
+   "cover": 8.0,
+   "post_floating": 2.25,
+   "post_span": 3.09
+  },
+  "n_cols": 23,
+  "conc_m3_per_m2": 0.404,
+  "T1": 0.2142664178946175,
+  "cr_T1": 0.30109512160178786,
+  "cr_roof_drift_X": 0.00020810828176981373,
+  "cr_roof_drift_Y": 0.0002669478517918788,
+  "torsion_ratio_X_acc": 1.2728242448363534,
+  "torsion_ratio_Y_acc": 1.6468225829125946,
+  "area_m2": 175.6,
+  "wall_shear_share_X": 0.9722262757991296,
+  "wall_shear_share_Y": 0.9730055690458784,
+  "share": {
+   "col": 0.061,
+   "beam": 0.27,
+   "wall": 0.173,
+   "slab": 0.496
+  },
+  "wall_share_gravity": 0.4355416386554254,
+  "EC8_T1_walls": 0.2598076211353316
+ },
+ {
+  "code": "P10",
+  "arm": "gt",
+  "match": true,
+  "n_cand": 27,
+  "n_pre": 7,
+  "n_post": 7,
+  "ecc_cand_flex": 0.033022071005836144,
+  "ecc_cand_flex_dir": {
+   "y": 0.013090873927432847,
+   "x": 0.033022071005836144
+  },
+  "ecc_cand_shear": 0.034177531502569664,
+  "ecc_cand_shear_dir": {
+   "y": 0.008584679264804523,
+   "x": 0.034177531502569664
+  },
+  "ecc_pre_flex": 0.055165976652894425,
+  "ecc_pre_flex_dir": {
+   "y": 0.055165976652894425,
+   "x": 0.04794825533788306
+  },
+  "ecc_pre_shear": 0.055874080145506995,
+  "ecc_pre_shear_dir": {
+   "y": 0.055874080145506995,
+   "x": 0.044774507232800305
+  },
+  "ecc_post_flex": 0.055165976652894425,
+  "ecc_post_flex_dir": {
+   "y": 0.055165976652894425,
+   "x": 0.04794825533788306
+  },
+  "ecc_post_shear": 0.055874080145506995,
+  "ecc_post_shear_dir": {
+   "y": 0.055874080145506995,
+   "x": 0.044774507232800305
+  },
+  "chk_flexural": "pass",
+  "chk_flexural_value": {
+   "x": 0.0479,
+   "y": 0.0552
+  },
+  "chk_shear": "pass",
+  "chk_shear_value": {
+   "x": 0.0448,
+   "y": 0.0559
+  },
+  "slab_area_m2": 170.74146002,
+  "sw_ratio_x": 0.01173118702256251,
+  "sw_ratio_y": 0.01386780925805978,
+  "final_ecc_status": "pass",
+  "final_score": 1.0,
+  "torsion_class": {
+   "r_over_ls": 0.7355,
+   "stiffness": "shear",
+   "r_x_m": 4.624,
+   "r_y_m": 4.503,
+   "l_s_m": 6.123,
+   "e0x_m": 0.516,
+   "e0y_m": 0.376,
+   "flexible": true,
+   "regular": false
+  },
+  "nn_spacing": 1.76,
+  "area_per_col": 6.57,
+  "trib_median_by_source": {
+   "gnn": 3.81,
+   "span_rule": 11.69,
+   "cover": 4.88,
+   "post_corner": 2.28,
+   "post_span": 2.84
+  },
+  "n_cols": 26,
+  "conc_m3_per_m2": 0.407,
+  "T1": 0.19258097905159377,
+  "cr_T1": 0.2698528686586848,
+  "cr_roof_drift_X": 0.00022516801591051667,
+  "cr_roof_drift_Y": 0.00019120260036742422,
+  "torsion_ratio_X_acc": 1.1967006124341895,
+  "torsion_ratio_Y_acc": 1.6425576109960318,
+  "area_m2": 170.7,
+  "wall_shear_share_X": 0.9682503061114073,
+  "wall_shear_share_Y": 0.9756366902378422,
+  "share": {
+   "col": 0.07,
+   "beam": 0.249,
+   "wall": 0.189,
+   "slab": 0.492
+  },
+  "wall_share_gravity": 0.5292851784811463,
+  "EC8_T1_walls": 0.2598076211353316
+ },
+ {
+  "code": "P10",
+  "arm": "image",
+  "match": true,
+  "n_cand": 28,
+  "n_pre": 7,
+  "n_post": 7,
+  "ecc_cand_flex": 0.03458558028498665,
+  "ecc_cand_flex_dir": {
+   "y": 0.007576660673302037,
+   "x": 0.03458558028498665
+  },
+  "ecc_cand_shear": 0.035113368928494156,
+  "ecc_cand_shear_dir": {
+   "y": 0.0038029504674060724,
+   "x": 0.035113368928494156
+  },
+  "ecc_pre_flex": 0.07046395079873141,
+  "ecc_pre_flex_dir": {
+   "y": 0.004643465673650309,
+   "x": 0.07046395079873141
+  },
+  "ecc_pre_shear": 0.06835373184285388,
+  "ecc_pre_shear_dir": {
+   "y": 0.0007501528387694893,
+   "x": 0.06835373184285388
+  },
+  "ecc_post_flex": 0.07046395079873141,
+  "ecc_post_flex_dir": {
+   "y": 0.004643465673650309,
+   "x": 0.07046395079873141
+  },
+  "ecc_post_shear": 0.06835373184285388,
+  "ecc_post_shear_dir": {
+   "y": 0.0007501528387694893,
+   "x": 0.06835373184285388
+  },
+  "chk_flexural": "pass",
+  "chk_flexural_value": {
+   "x": 0.0723,
+   "y": 0.0006
+  },
+  "chk_shear": "pass",
+  "chk_shear_value": {
+   "x": 0.0702,
+   "y": 0.006
+  },
+  "slab_area_m2": 184.4414782,
+  "sw_ratio_x": 0.014706073853186022,
+  "sw_ratio_y": 0.011471877262367331,
+  "final_ecc_status": "pass",
+  "final_score": 1.0,
+  "torsion_class": {
+   "r_over_ls": 0.6632,
+   "stiffness": "shear",
+   "r_x_m": 5.111,
+   "r_y_m": 4.22,
+   "l_s_m": 6.364,
+   "e0x_m": 1.047,
+   "e0y_m": 0.196,
+   "flexible": true,
+   "regular": false
+  },
+  "nn_spacing": 2.05,
+  "area_per_col": 8.78,
+  "trib_median_by_source": {
+   "gnn": 3.5,
+   "cover": 4.5,
+   "post_floating": 3.06,
+   "post_span": 3.75
+  },
+  "n_cols": 21,
+  "conc_m3_per_m2": 0.391,
+  "T1": 0.20365543306860703,
+  "cr_T1": 0.2859558653048797,
+  "cr_roof_drift_X": 0.00016373854521292426,
+  "cr_roof_drift_Y": 0.00025223251729729573,
+  "torsion_ratio_X_acc": 1.1947548534018266,
+  "torsion_ratio_Y_acc": 1.8029403613011992,
+  "area_m2": 184.4,
+  "wall_shear_share_X": 0.9817438185318743,
+  "wall_shear_share_Y": 0.9786077937429358,
+  "share": {
+   "col": 0.055,
+   "beam": 0.233,
+   "wall": 0.201,
+   "slab": 0.512
+  },
+  "wall_share_gravity": 0.5481519978384625,
+  "EC8_T1_walls": 0.2598076211353316
+ }
+]

@@ -1,0 +1,179 @@
+{
+ "weights": "stage1_retrain/s0/best.pth",
+ "weights_sha256": "f62b6c68a10a6c180009e7956a0eda95d39d47b3477303afd8bcd43a767baa13",
+ "split": "test",
+ "split_file_sha256": "3997ee6378007f10e945b2621921127477530abe8f8c053f43e327a365f5ce5a",
+ "n_listed": 400,
+ "n_used": 387,
+ "excluded": [
+  {
+   "id": "high_quality_architectural/875",
+   "used": false,
+   "reason": "walls outside the image",
+   "H": 1014,
+   "W": 1041,
+   "wall_px": 126458,
+   "inside": 0.9688,
+   "area_frac": 0.1198
+  },
+  {
+   "id": "high_quality_architectural/900",
+   "used": false,
+   "reason": "walls outside the image",
+   "H": 893,
+   "W": 1585,
+   "wall_px": 193403,
+   "inside": 0.9615,
+   "area_frac": 0.1366
+  },
+  {
+   "id": "high_quality_architectural/6094",
+   "used": false,
+   "reason": "walls outside the image",
+   "H": 945,
+   "W": 1386,
+   "wall_px": 117751,
+   "inside": 0.9615,
+   "area_frac": 0.0899
+  },
+  {
+   "id": "high_quality_architectural/6697",
+   "used": false,
+   "reason": "walls outside the image",
+   "H": 1350,
+   "W": 2056,
+   "wall_px": 262847,
+   "inside": 0.9375,
+   "area_frac": 0.0947
+  },
+  {
+   "id": "high_quality_architectural/9274",
+   "used": false,
+   "reason": "walls outside the image",
+   "H": 1144,
+   "W": 1858,
+   "wall_px": 226018,
+   "inside": 0.95,
+   "area_frac": 0.1063
+  },
+  {
+   "id": "high_quality_architectural/6259",
+   "used": false,
+   "reason": "walls outside the image",
+   "H": 947,
+   "W": 1257,
+   "wall_px": 117988,
+   "inside": 0.9783,
+   "area_frac": 0.0991
+  },
+  {
+   "id": "high_quality_architectural/5156",
+   "used": false,
+   "reason": "walls outside the image",
+   "H": 1450,
+   "W": 1152,
+   "wall_px": 165808,
+   "inside": 0.9318,
+   "area_frac": 0.0993
+  },
+  {
+   "id": "high_quality_architectural/6042",
+   "used": false,
+   "reason": "walls outside the image",
+   "H": 1128,
+   "W": 1083,
+   "wall_px": 143893,
+   "inside": 0.8,
+   "area_frac": 0.1178
+  },
+  {
+   "id": "colorful/11867",
+   "used": false,
+   "reason": "walls outside the image",
+   "H": 1331,
+   "W": 1181,
+   "wall_px": 198536,
+   "inside": 0.9286,
+   "area_frac": 0.1263
+  },
+  {
+   "id": "high_quality/6058",
+   "used": false,
+   "reason": "walls outside the image",
+   "H": 1374,
+   "W": 1567,
+   "wall_px": 228118,
+   "inside": 0.9516,
+   "area_frac": 0.106
+  },
+  {
+   "id": "high_quality/8731",
+   "used": false,
+   "reason": "walls outside the image",
+   "H": 987,
+   "W": 1393,
+   "wall_px": 167669,
+   "inside": 0.9524,
+   "area_frac": 0.122
+  },
+  {
+   "id": "high_quality/7625",
+   "used": false,
+   "reason": "walls outside the image",
+   "H": 896,
+   "W": 854,
+   "wall_px": 125644,
+   "inside": 0.9062,
+   "area_frac": 0.1642
+  },
+  {
+   "id": "high_quality_architectural/6303",
+   "used": false,
+   "reason": "walls outside the image",
+   "H": 1187,
+   "W": 909,
+   "wall_px": 123369,
+   "inside": 0.98,
+   "area_frac": 0.1143
+  }
+ ],
+ "paper_protocol_512": {
+  "0.4": {
+   "micro_dice": 0.8881,
+   "micro_iou": 0.7988,
+   "per_image_mean_dice": 0.8827,
+   "per_image_mean_iou": 0.7934,
+   "n": 387
+  },
+  "0.5": {
+   "micro_dice": 0.8903,
+   "micro_iou": 0.8023,
+   "per_image_mean_dice": 0.8849,
+   "per_image_mean_iou": 0.7968,
+   "n": 387
+  }
+ },
+ "deployment_protocol_full_res": {
+  "0.4": {
+   "micro_dice": 0.8596,
+   "micro_iou": 0.7537,
+   "per_image_mean_dice": 0.8729,
+   "per_image_mean_iou": 0.7778,
+   "n": 387
+  }
+ },
+ "environment": {
+  "python": "3.12.14",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "torch": "2.10.0+cu128",
+  "smp": "0.5.0",
+  "albumentations": "2.0.8",
+  "opencv": "4.13.0",
+  "numpy": "2.4.2",
+  "cuda": "12.8",
+  "cudnn": 91002,
+  "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+  "git_commit": "5ec421085ee8239b22adcabcdef754e6cc489fac",
+  "git_dirty": true
+ }
+}

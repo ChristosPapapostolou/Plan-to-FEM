@@ -1,0 +1,25 @@
+4572 paired plans
+                                full_true_published_finalfull_true_new_final
+coherence score (mean)                       0.862             0.962
+storey-1 columns (median)                   59.000            25.000
+columns per 100 m2 (median)                 17.800             8.400
+floor area per column (m2) (median)             5.620            11.910
+nearest-neighbour spacing (m) (median)             1.010             2.450
+columns at 400 mm (sum)                 250159.000          6848.000
+concrete (m3/m2) (median)                    0.629             0.371
+column concrete (m3/m2) (median)             0.078             0.019
+T1 (s) (median)                              0.105             0.225
+max gravity deflection (mm) (max)            78.501             5.966
+max beam mid-span (mm) (max)                78.501             5.966
+floating members (sum)                       0.000             0.000
+column count ratio full_true_new_final/full_true_published_final: median 0.426, IQR 0.365-0.500
+models solved: 4572 / 4572
+  lateral_lines      fail   12 ->   15   warn    0 ->    0
+  eccentricity       fail 2305 ->  511   warn  947 ->  910
+  beam_support       fail    0 ->    0   warn    0 ->    0
+  slab_span          fail  423 ->    0   warn 1121 ->   98
+  column_continuity  fail    1 ->    0   warn    0 ->    3
+  orphan_nodes       fail    0 ->    0   warn    0 ->    0
+score change: lower on 175, equal on 1170, higher on 3227
+full_true_new_final columns by source: {'cover': 21145, 'gnn': 15592, 'grid_rule': 95, 'post_beam_end': 671, 'post_corner': 15129, 'post_floating': 10272, 'post_span': 54118, 'short_pier': 19, 'span_rule': 15323}
+full_true_new_final sizes (mm: count): {'250': 93806, '300': 17087, '350': 11656, '400': 6848, '450': 2335, '500': 523, '550': 104, '600': 5}

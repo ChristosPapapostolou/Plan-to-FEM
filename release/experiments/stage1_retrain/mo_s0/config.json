@@ -1,0 +1,90 @@
+{
+ "args": {
+  "cmd": "train",
+  "root": "cubicasa5k/cubicasa5k",
+  "cache": "stage1_retrain/cache_mo",
+  "out": "stage1_retrain/mo_s0",
+  "seed": 0,
+  "epochs": 60,
+  "batch_size": 2,
+  "accum": 4,
+  "lr": 0.0002,
+  "encoder_lr_mult": 0.5,
+  "weight_decay": 0.01,
+  "warmup_epochs": 2,
+  "patience": 15,
+  "encoder_weights": "imagenet",
+  "workers": 3,
+  "device": null,
+  "no_amp": false,
+  "deterministic": false,
+  "resume": true,
+  "no_test": false,
+  "limit": 0
+ },
+ "device": "cuda",
+ "amp": true,
+ "n_train": 4045,
+ "n_val": 385,
+ "steps_per_epoch": 505,
+ "select": "val micro IoU at threshold 0.40 (deployment)",
+ "environment": {
+  "python": "3.12.14",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "torch": "2.10.0+cu128",
+  "smp": "0.5.0",
+  "albumentations": "2.0.8",
+  "opencv": "4.13.0",
+  "numpy": "2.4.2",
+  "cuda": "12.8",
+  "cudnn": 91002,
+  "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+  "git_commit": "6d4eb8cd32078164da875369001277a27bac804e",
+  "git_dirty": true
+ },
+ "manifests": {
+  "train": {
+   "label": "wall_minus_openings",
+   "split_file_sha256": "80904159dfc4a732db9d8f77dbdd6374f74789986d9b3d4a4040b84268dc61e6",
+   "n_listed": 4200,
+   "n_used": 4045,
+   "gate": {
+    "min_wall_px": 500,
+    "max_overflow": 0.02,
+    "area": [
+     0.005,
+     0.45
+    ]
+   }
+  },
+  "val": {
+   "label": "wall_minus_openings",
+   "split_file_sha256": "0a3b54194a383930d61f48d2f157c8e866de2b7d9aa7a01ce21571eccf6eb7c3",
+   "n_listed": 400,
+   "n_used": 385,
+   "gate": {
+    "min_wall_px": 500,
+    "max_overflow": 0.02,
+    "area": [
+     0.005,
+     0.45
+    ]
+   }
+  },
+  "test": {
+   "label": "wall_minus_openings",
+   "split_file_sha256": "3997ee6378007f10e945b2621921127477530abe8f8c053f43e327a365f5ce5a",
+   "n_listed": 400,
+   "n_used": 387,
+   "gate": {
+    "min_wall_px": 500,
+    "max_overflow": 0.02,
+    "area": [
+     0.005,
+     0.45
+    ]
+   }
+  }
+ },
+ "label": "wall_minus_openings"
+}

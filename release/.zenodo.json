@@ -1,5 +1,6 @@
 {
-  "title": "Plan-to-FEM: reproducibility deposit",
+  "title": "Plan-to-FEM: automated generation of finite element models from architectural floor plans",
+  "version": "2.0",
   "upload_type": "software",
   "creators": [
     {
@@ -12,7 +13,7 @@
     "finite element model generation",
     "floor plan",
     "structural engineering",
-    "automation in construction"
+    "deep learning"
   ],
-  "notes": "Companion deposit to the manuscript submitted to Automation in Construction. Third-party datasets (StructGAN, CubiCasa5K, Modified Swiss Dwellings) are referenced rather than redistributed; see DATA_AVAILABILITY.md."
+  "notes": "Code and data of a manuscript submitted to Machine Learning for Computational Science and Engineering. Third-party datasets (StructGAN, CubiCasa5K, Modified Swiss Dwellings) are referenced, not redistributed; see release/DATA_AVAILABILITY.md. The Stage-1 checkpoint was trained on CubiCasa5K (CC BY-NC-SA 4.0)."
 }

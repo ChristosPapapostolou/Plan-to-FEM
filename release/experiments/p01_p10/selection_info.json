@@ -1,0 +1,69 @@
+{
+ "seed": 2026,
+ "bins": [
+  [
+   [
+    60,
+    90
+   ],
+   4
+  ],
+  [
+   [
+    90,
+    140
+   ],
+   3
+  ],
+  [
+   [
+    140,
+    250.001
+   ],
+   3
+  ]
+ ],
+ "eligible": 100,
+ "reasons": {
+  "ok": 100,
+  "no scale": 23,
+  "area": 69,
+  "floors": 72,
+  "walls outside image": 5,
+  "scale spread": 1,
+  "category": 130
+ },
+ "room_tokens": {
+  "MH": 25,
+  "UNDEFINED": 16,
+  "ULKOTILA": 13,
+  "WC": 10,
+  "OH": 10,
+  "K": 9,
+  "ET": 8,
+  "PH": 7,
+  "TK": 6,
+  "KHH": 5,
+  "VH": 5,
+  "PKH": 3,
+  "TERASSI": 3,
+  "KH": 2,
+  "TH": 2,
+  "AULA": 1,
+  "RT": 1,
+  "KHH\\PKH": 1,
+  "KUISTI": 1,
+  "AVOTERASSI": 1,
+  "KÄYTÄVÄ": 1,
+  "LASI": 1,
+  "VAR": 1,
+  "AT": 1,
+  "RUOKAILU": 1,
+  "KEITTIÖ": 1,
+  "TEKN": 1,
+  "PESUH": 1,
+  "TYÖTILA": 1,
+  "PARVI": 1,
+  "R": 1
+ }
+}

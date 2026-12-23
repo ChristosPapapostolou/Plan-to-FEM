@@ -1,0 +1,24 @@
+== estimated
+plan                     m/px     k   area score cols m2/col  conc  swX%  swY%     T1   crT1   EC8 torAcc  r/ls flex  not-pass
+01_houseA_ground       0.0100  1.00   25.3  0.83    3    8.4 0.510  1.12  2.08  0.145  0.204 0.192   1.33  1.35 F     lateral_lines:fail 
+02_houseA_first        0.0100  1.00   25.8  0.83    3    8.6 0.537  1.87  2.00  0.163  0.231 0.192   1.39  1.42 F     eccentricity:fail 
+03_houseB_ground       0.0100  1.00   22.9  0.67    5    4.6 0.491  0.77  1.61  0.258  0.365 0.192   1.60  0.16 T     lateral_lines:fail,eccentricity:fail 
+04_houseB_first        0.0100  1.00   23.7  1.00    4    5.9 0.500  1.71  1.66  0.171  0.241 0.192   1.22  1.04 F      
+05_apartment_ground    0.0100  1.00   59.7  0.83    8    7.5 0.441  1.00  1.36  0.309  0.433 0.260   1.48  0.88 T     eccentricity:fail 
+06_apartment_first     0.0100  1.00   60.5  0.83    6   10.1 0.472  2.31  1.04  0.317  0.445 0.260   1.73  0.41 T     eccentricity:fail 
+07_apartment_second    0.0100  1.00   59.6  0.83    7    8.5 0.443  1.00  1.31  0.323  0.457 0.260   1.67  0.68 T     eccentricity:fail 
+08_villa_v1            0.0100  1.00    8.4  0.83    4    2.1 0.922  4.28  4.90  0.077  0.108 0.114   1.62  0.97 T     eccentricity:fail 
+09_villa_v3            0.0100  1.00    8.2  0.83    4    2.1 0.962  4.60  4.85  0.045  0.063 0.114   1.63  1.16 F     eccentricity:fail 
+10_villa_v5            0.0100  1.00    8.9  0.83    2    4.5 0.852  4.13  4.27  0.080  0.113 0.114   1.65  0.85 T     eccentricity:fail 
+== true
+plan                     m/px     k   area score cols m2/col  conc  swX%  swY%     T1   crT1   EC8 torAcc  r/ls flex  not-pass
+01_houseA_ground       0.0200  1.00  104.9  0.83   15    7.0 0.372  0.32  1.00  0.216  0.305 0.192   1.13  1.33 F     lateral_lines:fail 
+02_houseA_first        0.0200  1.00  105.8  0.92    9   11.8 0.388  1.26  1.00  0.139  0.196 0.192   1.41  1.23 F     eccentricity:warn 
+03_houseB_ground       0.0200  1.00   94.5  0.83   17    5.6 0.392  1.01  1.00  0.183  0.257 0.192   1.67  0.79 T     eccentricity:fail 
+04_houseB_first        0.0200  1.00   93.7  1.00   14    6.7 0.405  1.00  1.00  0.146  0.203 0.192   1.63  0.68 T      
+05_apartment_ground    0.0200  1.00  243.0  0.92   24   10.1 0.368  1.00  1.00  0.187  0.262 0.260   1.69  0.83 T     eccentricity:warn 
+06_apartment_first     0.0200  1.00  240.8  1.00   17   14.2 0.391  1.48  1.35  0.229  0.322 0.260   2.02  0.51 T      
+07_apartment_second    0.0200  1.00  244.3  1.00   23   10.6 0.399  1.46  1.37  0.223  0.314 0.260   1.94  0.52 T      
+08_villa_v1            0.0200  1.00   36.3  1.00    4    9.1 0.452  1.94  1.94  0.057  0.081 0.114   1.26  1.54 F      
+09_villa_v3            0.0200  1.00   35.0  0.92    8    4.4 0.507  1.82  1.47  0.067  0.095 0.114   1.40  0.96 T     eccentricity:warn 
+10_villa_v5            0.0200  1.00   36.4  1.00   10    3.6 0.525  1.73  1.73  0.058  0.083 0.114   1.18  1.63 F      

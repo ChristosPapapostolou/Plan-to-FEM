@@ -1,0 +1,4 @@
+engineer 47, Plan-to-FEM 46 columns + 23 walls
+d=0.5: recall 0.94 (0.67)  cols only 0.62 (0.41)  col support 0.80 (0.56)  wall support 0.87
+d=1.0: recall 0.98 (0.72)  cols only 0.72 (0.52)  col support 0.96 (0.76)  wall support 0.87
+vertical cross-section, five floors: engineer 11.9 m2, Plan-to-FEM 11.5 m2

@@ -1,0 +1,11 @@
+code,folder,area_bin,pool,floor_area_m2,wall_bbox_m,scale_m_per_px,n_walls,n_rooms
+P01,/high_quality_architectural/6059/,60-90,50,60.9,9.74 x 7.67,0.00999,19,11
+P02,/high_quality_architectural/8573/,60-90,50,70.0,12.36 x 7.67,0.01001,16,9
+P03,/high_quality_architectural/8576/,60-90,50,70.5,12.49 x 9.98,0.01001,30,11
+P04,/high_quality_architectural/6378/,60-90,50,76.1,13.31 x 7.93,0.01,27,10
+P05,/high_quality_architectural/1242/,90-140,29,113.5,11.08 x 13.23,0.01,26,15
+P06,/high_quality_architectural/5570/,90-140,29,113.9,16.09 x 11.85,0.01,24,12
+P07,/high_quality_architectural/7780/,90-140,29,119.5,15.49 x 10.52,0.01,23,12
+P08,/high_quality_architectural/1910/,140-250,21,156.7,21.48 x 10.50,0.01,41,19
+P09,/high_quality_architectural/2530/,140-250,21,157.6,16.86 x 11.11,0.01,27,20
+P10,/high_quality_architectural/287/,140-250,21,172.5,22.22 x 11.13,0.01,36,19

@@ -1,11 +1,11 @@
 cff-version: 1.2.0
-message: If you use this software or deposit, please cite the accompanying paper.
+message: If you use this software or its data, please cite it and the accompanying paper.
+type: software
 title: "Plan-to-FEM: automated generation of finite element models from architectural floor plans"
 authors:
   - family-names: Papapostolou
     given-names: Christos
-version: 1.0.0
-date-released: 2026-08-10
-license: MIT  # TO BE CONFIRMED BY AUTHOR
-repository-code: "TO BE ADDED"
-doi: "TO BE ADDED"
+version: "2.0"
+license: MIT
+repository-code: "https://github.com/ChristosPapapostolou/Plan-to-FEM"
+doi: 10.5281/zenodo.23209324

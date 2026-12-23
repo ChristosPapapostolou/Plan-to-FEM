@@ -1,0 +1,584 @@
+{
+ "MSD revised": {
+  "n_plans": 4572,
+  "n_columns": 132364,
+  "rows": [
+   {
+    "source": "post_span",
+    "label": "post, beam run > 6 m",
+    "columns": 54118,
+    "share": 0.4088573932489196,
+    "plans": 4572,
+    "size_share": {
+     "250": 0.8371521490077238,
+     "300": 0.11558076795151336,
+     "350": 0.04037473668649987,
+     "400": 0.006781477512103182,
+     ">=450": 0.00011086884215972505
+    },
+    "largest_mm": 450,
+    "trib_median": 4.88,
+    "trib_p10": 2.75,
+    "trib_p90": 6.75
+   },
+   {
+    "source": "cover",
+    "label": "slab coverage",
+    "columns": 21145,
+    "share": 0.15974887431627935,
+    "plans": 3838,
+    "size_share": {
+     "250": 0.44719791912981793,
+     "300": 0.13639158193426343,
+     "350": 0.14287065500118232,
+     "400": 0.163821234334358,
+     ">=450": 0.10971860960037834
+    },
+    "largest_mm": 600,
+    "trib_median": 10.12,
+    "trib_p10": 5.41,
+    "trib_p90": 20.319000000000006
+   },
+   {
+    "source": "gnn",
+    "label": "network proposal on a grid candidate",
+    "columns": 15592,
+    "share": 0.1177963796802756,
+    "plans": 3798,
+    "size_share": {
+     "250": 0.5609286813750641,
+     "300": 0.17707798871216007,
+     "350": 0.17605182144689585,
+     "400": 0.073306824012314,
+     ">=450": 0.012634684453565932
+    },
+    "largest_mm": 550,
+    "trib_median": 7.895,
+    "trib_p10": 4.25,
+    "trib_p90": 17.319000000000006
+   },
+   {
+    "source": "span_rule",
+    "label": "span rule",
+    "columns": 15323,
+    "share": 0.11576410504366746,
+    "plans": 3640,
+    "size_share": {
+     "250": 0.4101024603537166,
+     "300": 0.22090974352280884,
+     "350": 0.2187561182536057,
+     "400": 0.12132089016511127,
+     ">=450": 0.028910787704757555
+    },
+    "largest_mm": 550,
+    "trib_median": 11.62,
+    "trib_p10": 5.97,
+    "trib_p90": 19.382999999999996
+   },
+   {
+    "source": "post_corner",
+    "label": "post, unsupported beam corner",
+    "columns": 15129,
+    "share": 0.11429844972953371,
+    "plans": 3040,
+    "size_share": {
+     "250": 0.9019102386145813,
+     "300": 0.08255667922532883,
+     "350": 0.015136492828342918,
+     "400": 0.000396589331746976,
+     ">=450": 0.0
+    },
+    "largest_mm": 400,
+    "trib_median": 2.75,
+    "trib_p10": 0.69,
+    "trib_p90": 5.06
+   },
+   {
+    "source": "post_floating",
+    "label": "post, floating sub-assembly",
+    "columns": 10272,
+    "share": 0.07760418240609229,
+    "plans": 1108,
+    "size_share": {
+     "250": 0.9411993769470405,
+     "300": 0.04906542056074766,
+     "350": 0.0095404984423676,
+     "400": 0.00019470404984423675,
+     ">=450": 0.0
+    },
+    "largest_mm": 400,
+    "trib_median": 1.19,
+    "trib_p10": 0.25,
+    "trib_p90": 2.81
+   },
+   {
+    "source": "post_beam_end",
+    "label": "post, unsupported beam end",
+    "columns": 671,
+    "share": 0.0050693542050708655,
+    "plans": 572,
+    "size_share": {
+     "250": 0.9225037257824144,
+     "300": 0.06557377049180328,
+     "350": 0.010432190760059613,
+     "400": 0.0014903129657228018,
+     ">=450": 0.0
+    },
+    "largest_mm": 400,
+    "trib_median": 2.91,
+    "trib_p10": 0.0,
+    "trib_p90": 9.553999999999998
+   },
+   {
+    "source": "grid_rule",
+    "label": "grid intersection",
+    "columns": 95,
+    "share": 0.0007177178084675592,
+    "plans": 20,
+    "size_share": {
+     "250": 0.6736842105263158,
+     "300": 0.05263157894736842,
+     "350": 0.2,
+     "400": 0.06315789473684211,
+     ">=450": 0.010526315789473684
+    },
+    "largest_mm": 450,
+    "trib_median": 5.31,
+    "trib_p10": 3.2960000000000003,
+    "trib_p90": 10.717000000000004
+   },
+   {
+    "source": "short_pier",
+    "label": "short pier (l <= 4t)",
+    "columns": 19,
+    "share": 0.00014354356169351184,
+    "plans": 18,
+    "size_share": {
+     "250": 1.0,
+     "300": 0.0,
+     "350": 0.0,
+     "400": 0.0,
+     ">=450": 0.0
+    },
+    "largest_mm": 250,
+    "trib_median": 0.375,
+    "trib_p10": 0.0,
+    "trib_p90": 2.5
+   }
+  ]
+ },
+ "MSD published": {
+  "n_plans": 4572,
+  "n_columns": 298109,
+  "rows": [
+   {
+    "source": "pier_boundary",
+    "label": "pier end",
+    "columns": 185403,
+    "share": 0.6219302335722839,
+    "plans": 4572,
+    "size_share": {
+     "250": 0.0,
+     "300": 0.0,
+     "350": 0.0,
+     "400": 1.0,
+     ">=450": 0.0
+    },
+    "largest_mm": 400,
+    "trib_median": null,
+    "trib_p10": null,
+    "trib_p90": null
+   },
+   {
+    "source": "post_span",
+    "label": "post, beam run > 6 m",
+    "columns": 57147,
+    "share": 0.19169833852718302,
+    "plans": 4572,
+    "size_share": {
+     "250": 0.0,
+     "300": 0.0,
+     "350": 0.0,
+     "400": 1.0,
+     ">=450": 0.0
+    },
+    "largest_mm": 400,
+    "trib_median": null,
+    "trib_p10": null,
+    "trib_p90": null
+   },
+   {
+    "source": "gnn",
+    "label": "network proposal on a grid candidate",
+    "columns": 48473,
+    "share": 0.16260159874408353,
+    "plans": 4537,
+    "size_share": {
+     "250": 0.8955707300971675,
+     "300": 0.047614135704412766,
+     "350": 0.02508613042312215,
+     "400": 0.012501805128628309,
+     ">=450": 0.01922719864666928
+    },
+    "largest_mm": 1400,
+    "trib_median": null,
+    "trib_p10": null,
+    "trib_p90": null
+   },
+   {
+    "source": "post_corner",
+    "label": "post, unsupported beam corner",
+    "columns": 4401,
+    "share": 0.014763056465923538,
+    "plans": 2219,
+    "size_share": {
+     "250": 0.0,
+     "300": 0.0,
+     "350": 0.0,
+     "400": 1.0,
+     ">=450": 0.0
+    },
+    "largest_mm": 400,
+    "trib_median": null,
+    "trib_p10": null,
+    "trib_p90": null
+   },
+   {
+    "source": "post_floating",
+    "label": "post, floating sub-assembly",
+    "columns": 1342,
+    "share": 0.004501709106400679,
+    "plans": 182,
+    "size_share": {
+     "250": 0.0,
+     "300": 0.0,
+     "350": 0.0,
+     "400": 1.0,
+     ">=450": 0.0
+    },
+    "largest_mm": 400,
+    "trib_median": null,
+    "trib_p10": null,
+    "trib_p90": null
+   },
+   {
+    "source": "post_beam_end",
+    "label": "post, unsupported beam end",
+    "columns": 889,
+    "share": 0.0029821306971611057,
+    "plans": 680,
+    "size_share": {
+     "250": 0.0,
+     "300": 0.0,
+     "350": 0.0,
+     "400": 1.0,
+     ">=450": 0.0
+    },
+    "largest_mm": 400,
+    "trib_median": null,
+    "trib_p10": null,
+    "trib_p90": null
+   },
+   {
+    "source": "short_pier",
+    "label": "short pier (l <= 4t)",
+    "columns": 368,
+    "share": 0.0012344478026493665,
+    "plans": 313,
+    "size_share": {
+     "250": 0.0,
+     "300": 0.0,
+     "350": 0.0,
+     "400": 1.0,
+     ">=450": 0.0
+    },
+    "largest_mm": 400,
+    "trib_median": null,
+    "trib_p10": null,
+    "trib_p90": null
+   },
+   {
+    "source": "grid_rule",
+    "label": "grid intersection",
+    "columns": 55,
+    "share": 0.00018449627485248683,
+    "plans": 21,
+    "size_share": {
+     "250": 0.4909090909090909,
+     "300": 0.2545454545454545,
+     "350": 0.05454545454545454,
+     "400": 0.05454545454545454,
+     ">=450": 0.14545454545454545
+    },
+    "largest_mm": 1150,
+    "trib_median": null,
+    "trib_p10": null,
+    "trib_p90": null
+   },
+   {
+    "source": "span_rule",
+    "label": "span rule",
+    "columns": 31,
+    "share": 0.00010398880946231076,
+    "plans": 12,
+    "size_share": {
+     "250": 0.967741935483871,
+     "300": 0.0,
+     "350": 0.0,
+     "400": 0.0,
+     ">=450": 0.03225806451612903
+    },
+    "largest_mm": 450,
+    "trib_median": null,
+    "trib_p10": null,
+    "trib_p90": null
+   }
+  ]
+ },
+ "P01-P10, from the image": {
+  "n_plans": 10,
+  "n_columns": 155,
+  "rows": [
+   {
+    "source": "post_span",
+    "label": "post, beam run > 6 m",
+    "columns": 49,
+    "share": 0.3161290322580645,
+    "plans": 10,
+    "size_share": {
+     "250": 1.0,
+     "300": 0.0,
+     "350": 0.0,
+     "400": 0.0,
+     ">=450": 0.0
+    },
+    "largest_mm": 250,
+    "trib_median": 3.17,
+    "trib_p10": 1.867,
+    "trib_p90": 5.112
+   },
+   {
+    "source": "gnn",
+    "label": "network proposal on a grid candidate",
+    "columns": 39,
+    "share": 0.25161290322580643,
+    "plans": 10,
+    "size_share": {
+     "250": 1.0,
+     "300": 0.0,
+     "350": 0.0,
+     "400": 0.0,
+     ">=450": 0.0
+    },
+    "largest_mm": 250,
+    "trib_median": 4.175,
+    "trib_p10": 3.456,
+    "trib_p90": 6.626999999999998
+   },
+   {
+    "source": "post_floating",
+    "label": "post, floating sub-assembly",
+    "columns": 32,
+    "share": 0.2064516129032258,
+    "plans": 4,
+    "size_share": {
+     "250": 1.0,
+     "300": 0.0,
+     "350": 0.0,
+     "400": 0.0,
+     ">=450": 0.0
+    },
+    "largest_mm": 250,
+    "trib_median": 2.045,
+    "trib_p10": 0.9020000000000001,
+    "trib_p90": 2.817
+   },
+   {
+    "source": "post_corner",
+    "label": "post, unsupported beam corner",
+    "columns": 21,
+    "share": 0.13548387096774195,
+    "plans": 5,
+    "size_share": {
+     "250": 1.0,
+     "300": 0.0,
+     "350": 0.0,
+     "400": 0.0,
+     ">=450": 0.0
+    },
+    "largest_mm": 250,
+    "trib_median": 2.25,
+    "trib_p10": 1.732,
+    "trib_p90": 3.614
+   },
+   {
+    "source": "span_rule",
+    "label": "span rule",
+    "columns": 7,
+    "share": 0.04516129032258064,
+    "plans": 5,
+    "size_share": {
+     "250": 1.0,
+     "300": 0.0,
+     "350": 0.0,
+     "400": 0.0,
+     ">=450": 0.0
+    },
+    "largest_mm": 250,
+    "trib_median": 5.56,
+    "trib_p10": 4.248,
+    "trib_p90": 7.024
+   },
+   {
+    "source": "cover",
+    "label": "slab coverage",
+    "columns": 7,
+    "share": 0.04516129032258064,
+    "plans": 5,
+    "size_share": {
+     "250": 1.0,
+     "300": 0.0,
+     "350": 0.0,
+     "400": 0.0,
+     ">=450": 0.0
+    },
+    "largest_mm": 250,
+    "trib_median": 4.5,
+    "trib_p10": 3.548,
+    "trib_p90": 7.288
+   }
+  ]
+ },
+ "P01-P10, annotated walls": {
+  "n_plans": 10,
+  "n_columns": 153,
+  "rows": [
+   {
+    "source": "gnn",
+    "label": "network proposal on a grid candidate",
+    "columns": 45,
+    "share": 0.29411764705882354,
+    "plans": 10,
+    "size_share": {
+     "250": 1.0,
+     "300": 0.0,
+     "350": 0.0,
+     "400": 0.0,
+     ">=450": 0.0
+    },
+    "largest_mm": 250,
+    "trib_median": 3.875,
+    "trib_p10": 3.1020000000000003,
+    "trib_p90": 7.006999999999999
+   },
+   {
+    "source": "post_span",
+    "label": "post, beam run > 6 m",
+    "columns": 45,
+    "share": 0.29411764705882354,
+    "plans": 10,
+    "size_share": {
+     "250": 0.9777777777777777,
+     "300": 0.022222222222222223,
+     "350": 0.0,
+     "400": 0.0,
+     ">=450": 0.0
+    },
+    "largest_mm": 300,
+    "trib_median": 3.11,
+    "trib_p10": 2.146,
+    "trib_p90": 5.139
+   },
+   {
+    "source": "post_corner",
+    "label": "post, unsupported beam corner",
+    "columns": 41,
+    "share": 0.2679738562091503,
+    "plans": 7,
+    "size_share": {
+     "250": 1.0,
+     "300": 0.0,
+     "350": 0.0,
+     "400": 0.0,
+     ">=450": 0.0
+    },
+    "largest_mm": 250,
+    "trib_median": 2.28,
+    "trib_p10": 1.526,
+    "trib_p90": 2.838
+   },
+   {
+    "source": "span_rule",
+    "label": "span rule",
+    "columns": 12,
+    "share": 0.0784313725490196,
+    "plans": 7,
+    "size_share": {
+     "250": 0.9166666666666666,
+     "300": 0.08333333333333333,
+     "350": 0.0,
+     "400": 0.0,
+     ">=450": 0.0
+    },
+    "largest_mm": 300,
+    "trib_median": 8.56,
+    "trib_p10": 5.204,
+    "trib_p90": 10.808
+   },
+   {
+    "source": "post_floating",
+    "label": "post, floating sub-assembly",
+    "columns": 6,
+    "share": 0.0392156862745098,
+    "plans": 1,
+    "size_share": {
+     "250": 1.0,
+     "300": 0.0,
+     "350": 0.0,
+     "400": 0.0,
+     ">=450": 0.0
+    },
+    "largest_mm": 250,
+    "trib_median": 0.66,
+    "trib_p10": 0.66,
+    "trib_p90": 0.66
+   },
+   {
+    "source": "cover",
+    "label": "slab coverage",
+    "columns": 3,
+    "share": 0.0196078431372549,
+    "plans": 3,
+    "size_share": {
+     "250": 1.0,
+     "300": 0.0,
+     "350": 0.0,
+     "400": 0.0,
+     ">=450": 0.0
+    },
+    "largest_mm": 250,
+    "trib_median": 4.88,
+    "trib_p10": 4.176,
+    "trib_p90": 5.176
+   },
+   {
+    "source": "post_beam_end",
+    "label": "post, unsupported beam end",
+    "columns": 1,
+    "share": 0.006535947712418301,
+    "plans": 1,
+    "size_share": {
+     "250": 1.0,
+     "300": 0.0,
+     "350": 0.0,
+     "400": 0.0,
+     ">=450": 0.0
+    },
+    "largest_mm": 250,
+    "trib_median": 4.44,
+    "trib_p10": 4.44,
+    "trib_p90": 4.44
+   }
+  ]
+ }
+}

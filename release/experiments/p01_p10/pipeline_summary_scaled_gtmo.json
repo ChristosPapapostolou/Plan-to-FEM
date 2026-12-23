@@ -1,0 +1,1886 @@
+[
+ {
+  "code": "P01",
+  "folder": "/high_quality_architectural/6059/",
+  "arm": "image",
+  "stage1_wall_iou": 0.8203,
+  "scale_m_per_px": 0.00999,
+  "scale_factor": 1.0,
+  "score": 1.0,
+  "checks": {
+   "lateral_lines": "pass",
+   "eccentricity": "pass",
+   "beam_support": "pass",
+   "slab_span": "pass",
+   "column_continuity": "pass",
+   "orphan_nodes": "pass"
+  },
+  "area_m2": 69.5,
+  "n_cols": 8,
+  "cols_per_100m2": 11.5,
+  "area_per_col": 8.69,
+  "nn_spacing": 3.41,
+  "cols_by_source": {
+   "gnn": 4,
+   "span_rule": 1,
+   "post_span": 3
+  },
+  "size_by_source": {
+   "gnn": {
+    "250": 4
+   },
+   "span_rule": {
+    "250": 1
+   },
+   "post_span": {
+    "250": 3
+   }
+  },
+  "n_400": 0,
+  "n_250": 8,
+  "size_hist": {
+   "250": 8
+  },
+  "trib_median_by_source": {
+   "gnn": 3.81,
+   "span_rule": 6.31,
+   "post_span": 1.75
+  },
+  "conc_m3_per_m2": 0.402,
+  "col_m3_per_m2": 0.022,
+  "masonry_m3_per_m2": 0.0,
+  "vertical_m3_per_m2": 0.088,
+  "share": {
+   "col": 0.054,
+   "beam": 0.283,
+   "wall": 0.165,
+   "slab": 0.498
+  },
+  "wall_len_per_m2": 0.104,
+  "n_beams0": 19,
+  "n_sw_panels": 5,
+  "gravity_wall_len_m": 0.0,
+  "n_gw_panels": 0,
+  "ok": true,
+  "n_float_members": 0,
+  "T1": 0.2721665025588607,
+  "T_X": 0.2384806130890125,
+  "T_Y": 0.2721665025588607,
+  "max_beam_mid_mm": 1.3895511357226762,
+  "max_beam_rel_mm": 0.6307366585319056,
+  "min_span_over_defl": 6463.326383623737,
+  "roof_drift_X": 0.00023387276678335227,
+  "roof_drift_Y": 0.00032712324285204416,
+  "torsion_ratio_X": 1.2355481520099838,
+  "torsion_ratio_Y": 1.0164062978057091,
+  "torsion_ratio_X_acc": 1.2959499392769527,
+  "torsion_ratio_Y_acc": 1.096213057102143,
+  "wall_shear_share_X": 0.9562262849234052,
+  "wall_shear_share_Y": 0.9314148400438963,
+  "n_hanging_nodes": 0,
+  "W_seismic_kN": 2939.1760150130904,
+  "max_cantilever_tip_mm": 0.0,
+  "n_degenerate_shells": null,
+  "cr_ok": true,
+  "cr_T1": 0.38104180308709334,
+  "cr_T_X": 0.3332278572917909,
+  "cr_T_Y": 0.38104180308709334,
+  "cr_roof_drift_X": 0.0004518214402962605,
+  "cr_roof_drift_Y": 0.0006421381336766316,
+  "seconds": 24.4
+ },
+ {
+  "code": "P01",
+  "folder": "/high_quality_architectural/6059/",
+  "arm": "gt",
+  "scale_m_per_px": 0.00999,
+  "scale_factor": 1.0,
+  "score": 1.0,
+  "checks": {
+   "lateral_lines": "pass",
+   "eccentricity": "pass",
+   "beam_support": "pass",
+   "slab_span": "pass",
+   "column_continuity": "pass",
+   "orphan_nodes": "pass"
+  },
+  "area_m2": 70.0,
+  "n_cols": 9,
+  "cols_per_100m2": 12.9,
+  "area_per_col": 7.78,
+  "nn_spacing": 3.34,
+  "cols_by_source": {
+   "gnn": 5,
+   "post_span": 4
+  },
+  "size_by_source": {
+   "gnn": {
+    "250": 5
+   },
+   "post_span": {
+    "250": 4
+   }
+  },
+  "n_400": 0,
+  "n_250": 9,
+  "size_hist": {
+   "250": 9
+  },
+  "trib_median_by_source": {
+   "gnn": 4.0,
+   "post_span": 2.19
+  },
+  "conc_m3_per_m2": 0.398,
+  "col_m3_per_m2": 0.024,
+  "masonry_m3_per_m2": 0.0,
+  "vertical_m3_per_m2": 0.09,
+  "share": {
+   "col": 0.061,
+   "beam": 0.271,
+   "wall": 0.166,
+   "slab": 0.502
+  },
+  "wall_len_per_m2": 0.104,
+  "n_beams0": 20,
+  "n_sw_panels": 5,
+  "gravity_wall_len_m": 0.0,
+  "n_gw_panels": 0,
+  "ok": true,
+  "n_float_members": 0,
+  "T1": 0.2911166641372165,
+  "T_X": 0.24417559445017423,
+  "T_Y": 0.2911166641372165,
+  "max_beam_mid_mm": 1.440834846827768,
+  "max_beam_rel_mm": 0.5825264728167429,
+  "min_span_over_defl": 6902.3472539503,
+  "roof_drift_X": 0.00025326973276862825,
+  "roof_drift_Y": 0.0003807127294009711,
+  "torsion_ratio_X": 1.1869671684668572,
+  "torsion_ratio_Y": 1.0630425310416125,
+  "torsion_ratio_X_acc": 1.2488178334853117,
+  "torsion_ratio_Y_acc": 1.1352448068792833,
+  "wall_shear_share_X": 0.9464517867098052,
+  "wall_shear_share_Y": 0.9141946685480473,
+  "n_hanging_nodes": 0,
+  "W_seismic_kN": 3022.224668804915,
+  "max_cantilever_tip_mm": 0.21946122511390684,
+  "n_degenerate_shells": null,
+  "cr_ok": true,
+  "cr_T1": 0.40649085365695115,
+  "cr_T_X": 0.3418409783582095,
+  "cr_T_Y": 0.40649085365695115,
+  "cr_roof_drift_X": 0.0004931672878904835,
+  "cr_roof_drift_Y": 0.0007412822443592255,
+  "seconds": 24.2
+ },
+ {
+  "code": "P02",
+  "folder": "/high_quality_architectural/8573/",
+  "arm": "image",
+  "stage1_wall_iou": 0.8164,
+  "scale_m_per_px": 0.01001,
+  "scale_factor": 1.0,
+  "score": 0.917,
+  "checks": {
+   "lateral_lines": "pass",
+   "eccentricity": "warn",
+   "beam_support": "pass",
+   "slab_span": "pass",
+   "column_continuity": "pass",
+   "orphan_nodes": "pass"
+  },
+  "area_m2": 85.8,
+  "n_cols": 16,
+  "cols_per_100m2": 18.7,
+  "area_per_col": 5.36,
+  "nn_spacing": 1.46,
+  "cols_by_source": {
+   "gnn": 4,
+   "cover": 1,
+   "post_floating": 6,
+   "post_span": 5
+  },
+  "size_by_source": {
+   "gnn": {
+    "250": 4
+   },
+   "cover": {
+    "250": 1
+   },
+   "post_floating": {
+    "250": 6
+   },
+   "post_span": {
+    "250": 5
+   }
+  },
+  "n_400": 0,
+  "n_250": 16,
+  "size_hist": {
+   "250": 16
+  },
+  "trib_median_by_source": {
+   "gnn": 5.19,
+   "cover": 3.12,
+   "post_floating": 0.5,
+   "post_span": 3.0
+  },
+  "conc_m3_per_m2": 0.445,
+  "col_m3_per_m2": 0.035,
+  "masonry_m3_per_m2": 0.0,
+  "vertical_m3_per_m2": 0.113,
+  "share": {
+   "col": 0.079,
+   "beam": 0.296,
+   "wall": 0.176,
+   "slab": 0.45
+  },
+  "wall_len_per_m2": 0.131,
+  "n_beams0": 29,
+  "n_sw_panels": 5,
+  "gravity_wall_len_m": 0.0,
+  "n_gw_panels": 0,
+  "ok": true,
+  "n_float_members": 0,
+  "T1": 0.25156537593969996,
+  "T_X": 0.25156537593969996,
+  "T_Y": 0.1940589068364297,
+  "max_beam_mid_mm": 0.9367889095756564,
+  "max_beam_rel_mm": 0.4439765165781393,
+  "min_span_over_defl": 8272.284372846125,
+  "roof_drift_X": 0.000273590538186079,
+  "roof_drift_Y": 0.00017747936561717664,
+  "torsion_ratio_X": 1.1007384036915744,
+  "torsion_ratio_Y": 1.120225918867701,
+  "torsion_ratio_X_acc": 1.167843594096522,
+  "torsion_ratio_Y_acc": 1.402649475496027,
+  "wall_shear_share_X": 0.9170359145264135,
+  "wall_shear_share_Y": 0.9562828937448182,
+  "n_hanging_nodes": 0,
+  "W_seismic_kN": 3982.8245236253515,
+  "max_cantilever_tip_mm": 0.0,
+  "n_degenerate_shells": null,
+  "cr_ok": true,
+  "cr_T1": 0.3409676362716543,
+  "cr_T_X": 0.3409676362716543,
+  "cr_T_Y": 0.2663525511562218,
+  "cr_roof_drift_X": 0.0004970608497235642,
+  "cr_roof_drift_Y": 0.00033440468584244377,
+  "seconds": 25.3
+ },
+ {
+  "code": "P02",
+  "folder": "/high_quality_architectural/8573/",
+  "arm": "gt",
+  "scale_m_per_px": 0.01001,
+  "scale_factor": 1.0,
+  "score": 0.917,
+  "checks": {
+   "lateral_lines": "pass",
+   "eccentricity": "warn",
+   "beam_support": "pass",
+   "slab_span": "pass",
+   "column_continuity": "pass",
+   "orphan_nodes": "pass"
+  },
+  "area_m2": 85.1,
+  "n_cols": 9,
+  "cols_per_100m2": 10.6,
+  "area_per_col": 9.45,
+  "nn_spacing": 3.67,
+  "cols_by_source": {
+   "gnn": 5,
+   "post_span": 4
+  },
+  "size_by_source": {
+   "gnn": {
+    "250": 5
+   },
+   "post_span": {
+    "250": 4
+   }
+  },
+  "n_400": 0,
+  "n_250": 9,
+  "size_hist": {
+   "250": 9
+  },
+  "trib_median_by_source": {
+   "gnn": 3.12,
+   "post_span": 2.44
+  },
+  "conc_m3_per_m2": 0.449,
+  "col_m3_per_m2": 0.02,
+  "masonry_m3_per_m2": 0.0,
+  "vertical_m3_per_m2": 0.116,
+  "share": {
+   "col": 0.044,
+   "beam": 0.296,
+   "wall": 0.215,
+   "slab": 0.445
+  },
+  "wall_len_per_m2": 0.184,
+  "n_beams0": 27,
+  "n_sw_panels": 9,
+  "gravity_wall_len_m": 0.0,
+  "n_gw_panels": 0,
+  "ok": true,
+  "n_float_members": 0,
+  "T1": 0.25032165401803136,
+  "T_X": 0.15778720165809274,
+  "T_Y": 0.25032165401803136,
+  "max_beam_mid_mm": 1.6301924118169397,
+  "max_beam_rel_mm": 1.01760716387277,
+  "min_span_over_defl": 5276.495872498917,
+  "roof_drift_X": 0.0001190354061623511,
+  "roof_drift_Y": 0.00023048021356164577,
+  "torsion_ratio_X": 1.2059133852059225,
+  "torsion_ratio_Y": 1.34704182348624,
+  "torsion_ratio_X_acc": 1.3670383466988565,
+  "torsion_ratio_Y_acc": 1.5700022055231426,
+  "wall_shear_share_X": 0.9767956167176545,
+  "wall_shear_share_Y": 0.9747628469876403,
+  "n_hanging_nodes": 0,
+  "W_seismic_kN": 3926.543681770786,
+  "max_cantilever_tip_mm": 0.0,
+  "n_degenerate_shells": null,
+  "cr_ok": true,
+  "cr_T1": 0.3491874856450132,
+  "cr_T_X": 0.22126919092760233,
+  "cr_T_Y": 0.2785897360186776,
+  "cr_roof_drift_X": 0.00023580761007431684,
+  "cr_roof_drift_Y": 0.0004411404460632048,
+  "seconds": 22.9
+ },
+ {
+  "code": "P03",
+  "folder": "/high_quality_architectural/8576/",
+  "arm": "image",
+  "stage1_wall_iou": 0.8172,
+  "scale_m_per_px": 0.01001,
+  "scale_factor": 1.0,
+  "score": 1.0,
+  "checks": {
+   "lateral_lines": "pass",
+   "eccentricity": "pass",
+   "beam_support": "pass",
+   "slab_span": "pass",
+   "column_continuity": "pass",
+   "orphan_nodes": "pass"
+  },
+  "area_m2": 93.5,
+  "n_cols": 15,
+  "cols_per_100m2": 16.0,
+  "area_per_col": 6.23,
+  "nn_spacing": 2.42,
+  "cols_by_source": {
+   "gnn": 3,
+   "cover": 1,
+   "post_floating": 8,
+   "post_span": 3
+  },
+  "size_by_source": {
+   "gnn": {
+    "250": 3
+   },
+   "cover": {
+    "250": 1
+   },
+   "post_floating": {
+    "250": 8
+   },
+   "post_span": {
+    "250": 3
+   }
+  },
+  "n_400": 0,
+  "n_250": 15,
+  "size_hist": {
+   "250": 15
+  },
+  "trib_median_by_source": {
+   "gnn": 3.5,
+   "cover": 4.19,
+   "post_floating": 1.84,
+   "post_span": 3.56
+  },
+  "conc_m3_per_m2": 0.415,
+  "col_m3_per_m2": 0.03,
+  "masonry_m3_per_m2": 0.0,
+  "vertical_m3_per_m2": 0.117,
+  "share": {
+   "col": 0.073,
+   "beam": 0.237,
+   "wall": 0.209,
+   "slab": 0.482
+  },
+  "wall_len_per_m2": 0.138,
+  "n_beams0": 20,
+  "n_sw_panels": 5,
+  "gravity_wall_len_m": 0.0,
+  "n_gw_panels": 0,
+  "ok": true,
+  "n_float_members": 0,
+  "T1": 0.3081432447861363,
+  "T_X": 0.22999464398448197,
+  "T_Y": 0.20892865899529842,
+  "max_beam_mid_mm": 1.4318180247242696,
+  "max_beam_rel_mm": 1.0900226447015453,
+  "min_span_over_defl": 5387.712680445196,
+  "roof_drift_X": 0.00024672768893948616,
+  "roof_drift_Y": 0.00021688426633399916,
+  "torsion_ratio_X": 1.1572533082404064,
+  "torsion_ratio_Y": 1.3877157633826167,
+  "torsion_ratio_X_acc": 1.361983997411042,
+  "torsion_ratio_Y_acc": 1.7291851209569646,
+  "wall_shear_share_X": 0.9526776660405694,
+  "wall_shear_share_Y": 0.9567552884726166,
+  "n_hanging_nodes": 0,
+  "W_seismic_kN": 3879.797482810924,
+  "max_cantilever_tip_mm": 0.0,
+  "n_degenerate_shells": null,
+  "cr_ok": true,
+  "cr_T1": 0.43500072201681994,
+  "cr_T_X": 0.3249507987159416,
+  "cr_T_Y": 0.28570380534842726,
+  "cr_roof_drift_X": 0.0004923868760129524,
+  "cr_roof_drift_Y": 0.0004056941878561897,
+  "seconds": 24.2
+ },
+ {
+  "code": "P03",
+  "folder": "/high_quality_architectural/8576/",
+  "arm": "gt",
+  "scale_m_per_px": 0.01001,
+  "scale_factor": 1.0,
+  "score": 1.0,
+  "checks": {
+   "lateral_lines": "pass",
+   "eccentricity": "pass",
+   "beam_support": "pass",
+   "slab_span": "pass",
+   "column_continuity": "pass",
+   "orphan_nodes": "pass"
+  },
+  "area_m2": 66.9,
+  "n_cols": 13,
+  "cols_per_100m2": 19.4,
+  "area_per_col": 5.14,
+  "nn_spacing": 1.82,
+  "cols_by_source": {
+   "gnn": 3,
+   "cover": 1,
+   "post_corner": 8,
+   "post_span": 1
+  },
+  "size_by_source": {
+   "gnn": {
+    "250": 3
+   },
+   "cover": {
+    "250": 1
+   },
+   "post_corner": {
+    "250": 8
+   },
+   "post_span": {
+    "250": 1
+   }
+  },
+  "n_400": 0,
+  "n_250": 13,
+  "size_hist": {
+   "250": 13
+  },
+  "trib_median_by_source": {
+   "gnn": 3.69,
+   "cover": 4.0,
+   "post_corner": 1.19,
+   "post_span": 1.75
+  },
+  "conc_m3_per_m2": 0.479,
+  "col_m3_per_m2": 0.036,
+  "masonry_m3_per_m2": 0.0,
+  "vertical_m3_per_m2": 0.143,
+  "share": {
+   "col": 0.076,
+   "beam": 0.284,
+   "wall": 0.222,
+   "slab": 0.417
+  },
+  "wall_len_per_m2": 0.19,
+  "n_beams0": 24,
+  "n_sw_panels": 7,
+  "gravity_wall_len_m": 0.0,
+  "n_gw_panels": 0,
+  "ok": true,
+  "n_float_members": 0,
+  "T1": 0.26439664843206256,
+  "T_X": 0.1961237629687503,
+  "T_Y": 0.17677644287795466,
+  "max_beam_mid_mm": 0.9906397585336816,
+  "max_beam_rel_mm": 0.7598921558508309,
+  "min_span_over_defl": 7759.228453907313,
+  "roof_drift_X": 0.00017200566421587528,
+  "roof_drift_Y": 0.00016389201705324722,
+  "torsion_ratio_X": 1.0609601349537867,
+  "torsion_ratio_Y": 1.4772356270056035,
+  "torsion_ratio_X_acc": 1.30575581477768,
+  "torsion_ratio_Y_acc": 1.8020390937575366,
+  "wall_shear_share_X": 0.9460516773625544,
+  "wall_shear_share_Y": 0.9587296735402823,
+  "n_hanging_nodes": 0,
+  "W_seismic_kN": 3020.141541394939,
+  "max_cantilever_tip_mm": 0.0,
+  "n_degenerate_shells": null,
+  "cr_ok": true,
+  "cr_T1": 0.37182351860961127,
+  "cr_T_X": 0.27444668374499614,
+  "cr_T_Y": 0.24872467433146134,
+  "cr_roof_drift_X": 0.0003369250726701988,
+  "cr_roof_drift_Y": 0.00032449159210100255,
+  "seconds": 22.9
+ },
+ {
+  "code": "P04",
+  "folder": "/high_quality_architectural/6378/",
+  "arm": "image",
+  "stage1_wall_iou": 0.7021,
+  "scale_m_per_px": 0.01,
+  "scale_factor": 1.0,
+  "score": 0.917,
+  "checks": {
+   "lateral_lines": "pass",
+   "eccentricity": "warn",
+   "beam_support": "pass",
+   "slab_span": "pass",
+   "column_continuity": "pass",
+   "orphan_nodes": "pass"
+  },
+  "area_m2": 88.8,
+  "n_cols": 15,
+  "cols_per_100m2": 16.9,
+  "area_per_col": 5.92,
+  "nn_spacing": 1.92,
+  "cols_by_source": {
+   "gnn": 7,
+   "post_corner": 4,
+   "post_span": 4
+  },
+  "size_by_source": {
+   "gnn": {
+    "250": 7
+   },
+   "post_corner": {
+    "250": 4
+   },
+   "post_span": {
+    "250": 4
+   }
+  },
+  "n_400": 0,
+  "n_250": 15,
+  "size_hist": {
+   "250": 15
+  },
+  "trib_median_by_source": {
+   "gnn": 3.94,
+   "post_corner": 1.75,
+   "post_span": 2.03
+  },
+  "conc_m3_per_m2": 0.439,
+  "col_m3_per_m2": 0.032,
+  "masonry_m3_per_m2": 0.0,
+  "vertical_m3_per_m2": 0.098,
+  "share": {
+   "col": 0.072,
+   "beam": 0.32,
+   "wall": 0.152,
+   "slab": 0.455
+  },
+  "wall_len_per_m2": 0.128,
+  "n_beams0": 27,
+  "n_sw_panels": 5,
+  "gravity_wall_len_m": 0.0,
+  "n_gw_panels": 0,
+  "ok": true,
+  "n_float_members": 0,
+  "T1": 0.26670682088049463,
+  "T_X": 0.25386471672238964,
+  "T_Y": 0.26670682088049463,
+  "max_beam_mid_mm": 1.7096241441223923,
+  "max_beam_rel_mm": 1.0138883759363913,
+  "min_span_over_defl": 5514.613021032375,
+  "roof_drift_X": 0.00028984803127145433,
+  "roof_drift_Y": 0.00031596163647686385,
+  "torsion_ratio_X": 1.0320967493080428,
+  "torsion_ratio_Y": 1.1229847117710714,
+  "torsion_ratio_X_acc": 1.0944019516781123,
+  "torsion_ratio_Y_acc": 1.3167072905584294,
+  "wall_shear_share_X": 0.9175639073144456,
+  "wall_shear_share_Y": 0.927670136590732,
+  "n_hanging_nodes": 0,
+  "W_seismic_kN": 4003.6091348795876,
+  "max_cantilever_tip_mm": 0.0,
+  "n_degenerate_shells": null,
+  "cr_ok": true,
+  "cr_T1": 0.3701921090989872,
+  "cr_T_X": 0.3557055604808351,
+  "cr_T_Y": 0.3701921090989872,
+  "cr_roof_drift_X": 0.0005726467907569723,
+  "cr_roof_drift_Y": 0.0006040764929798753,
+  "seconds": 23.3
+ },
+ {
+  "code": "P04",
+  "folder": "/high_quality_architectural/6378/",
+  "arm": "gt",
+  "scale_m_per_px": 0.01,
+  "scale_factor": 1.0,
+  "score": 0.917,
+  "checks": {
+   "lateral_lines": "pass",
+   "eccentricity": "warn",
+   "beam_support": "pass",
+   "slab_span": "pass",
+   "column_continuity": "pass",
+   "orphan_nodes": "pass"
+  },
+  "area_m2": 90.9,
+  "n_cols": 12,
+  "cols_per_100m2": 13.2,
+  "area_per_col": 7.58,
+  "nn_spacing": 2.24,
+  "cols_by_source": {
+   "gnn": 4,
+   "span_rule": 1,
+   "post_corner": 3,
+   "post_span": 4
+  },
+  "size_by_source": {
+   "gnn": {
+    "250": 4
+   },
+   "span_rule": {
+    "250": 1
+   },
+   "post_corner": {
+    "250": 3
+   },
+   "post_span": {
+    "250": 4
+   }
+  },
+  "n_400": 0,
+  "n_250": 12,
+  "size_hist": {
+   "250": 12
+  },
+  "trib_median_by_source": {
+   "gnn": 6.81,
+   "span_rule": 8.56,
+   "post_corner": 1.81,
+   "post_span": 3.66
+  },
+  "conc_m3_per_m2": 0.404,
+  "col_m3_per_m2": 0.025,
+  "masonry_m3_per_m2": 0.0,
+  "vertical_m3_per_m2": 0.084,
+  "share": {
+   "col": 0.061,
+   "beam": 0.297,
+   "wall": 0.148,
+   "slab": 0.495
+  },
+  "wall_len_per_m2": 0.112,
+  "n_beams0": 23,
+  "n_sw_panels": 4,
+  "gravity_wall_len_m": 0.0,
+  "n_gw_panels": 0,
+  "ok": true,
+  "n_float_members": 0,
+  "T1": 0.25451457402793637,
+  "T_X": 0.22037190620835556,
+  "T_Y": 0.22037190620835556,
+  "max_beam_mid_mm": 2.0498992926634743,
+  "max_beam_rel_mm": 1.1765883739905312,
+  "min_span_over_defl": 4771.687526739163,
+  "roof_drift_X": 0.0002485824764302178,
+  "roof_drift_Y": 0.00024848091454083616,
+  "torsion_ratio_X": 1.0964751933297525,
+  "torsion_ratio_Y": 1.150751009563216,
+  "torsion_ratio_X_acc": 1.1760117221055264,
+  "torsion_ratio_Y_acc": 1.3873374378398962,
+  "wall_shear_share_X": 0.9445120681661573,
+  "wall_shear_share_Y": 0.9491044855043941,
+  "n_hanging_nodes": 0,
+  "W_seismic_kN": 3922.84441344703,
+  "max_cantilever_tip_mm": 0.0,
+  "n_degenerate_shells": null,
+  "cr_ok": true,
+  "cr_T1": 0.35382006811146366,
+  "cr_T_X": 0.3071593721292746,
+  "cr_T_Y": 0.3071593721292746,
+  "cr_roof_drift_X": 0.0004946241119574709,
+  "cr_roof_drift_Y": 0.0004570998504772308,
+  "seconds": 21.7
+ },
+ {
+  "code": "P05",
+  "folder": "/high_quality_architectural/1242/",
+  "arm": "image",
+  "stage1_wall_iou": 0.723,
+  "scale_m_per_px": 0.01,
+  "scale_factor": 1.0,
+  "score": 1.0,
+  "checks": {
+   "lateral_lines": "pass",
+   "eccentricity": "pass",
+   "beam_support": "pass",
+   "slab_span": "pass",
+   "column_continuity": "pass",
+   "orphan_nodes": "pass"
+  },
+  "area_m2": 119.6,
+  "n_cols": 10,
+  "cols_per_100m2": 8.4,
+  "area_per_col": 11.96,
+  "nn_spacing": 4.29,
+  "cols_by_source": {
+   "gnn": 2,
+   "post_corner": 2,
+   "post_span": 6
+  },
+  "size_by_source": {
+   "gnn": {
+    "250": 2
+   },
+   "post_corner": {
+    "250": 2
+   },
+   "post_span": {
+    "250": 6
+   }
+  },
+  "n_400": 0,
+  "n_250": 10,
+  "size_hist": {
+   "250": 10
+  },
+  "trib_median_by_source": {
+   "gnn": 3.06,
+   "post_corner": 3.69,
+   "post_span": 3.25
+  },
+  "conc_m3_per_m2": 0.397,
+  "col_m3_per_m2": 0.016,
+  "masonry_m3_per_m2": 0.0,
+  "vertical_m3_per_m2": 0.104,
+  "share": {
+   "col": 0.039,
+   "beam": 0.235,
+   "wall": 0.222,
+   "slab": 0.504
+  },
+  "wall_len_per_m2": 0.164,
+  "n_beams0": 24,
+  "n_sw_panels": 9,
+  "gravity_wall_len_m": 0.0,
+  "n_gw_panels": 0,
+  "ok": true,
+  "n_float_members": 0,
+  "T1": 0.22701456210792795,
+  "T_X": 0.19374846460319453,
+  "T_Y": 0.22701456210792795,
+  "max_beam_mid_mm": 2.6592861049401826,
+  "max_beam_rel_mm": 2.163186190674787,
+  "min_span_over_defl": 2583.428706752206,
+  "roof_drift_X": 0.0001494223903914645,
+  "roof_drift_Y": 0.00021561829363688173,
+  "torsion_ratio_X": 1.4680522618905023,
+  "torsion_ratio_Y": 1.0930365885751085,
+  "torsion_ratio_X_acc": 1.6104106807697864,
+  "torsion_ratio_Y_acc": 1.163917199978635,
+  "wall_shear_share_X": 0.983147086176349,
+  "wall_shear_share_Y": 0.9725021861889878,
+  "n_hanging_nodes": 0,
+  "W_seismic_kN": 5099.298190407908,
+  "max_cantilever_tip_mm": 0.0,
+  "n_degenerate_shells": null,
+  "cr_ok": true,
+  "cr_T1": 0.32013129269867396,
+  "cr_T_X": 0.2706519589620576,
+  "cr_T_Y": 0.32013129269867396,
+  "cr_roof_drift_X": 0.00029732805257005863,
+  "cr_roof_drift_Y": 0.0004224274519129908,
+  "seconds": 26.9
+ },
+ {
+  "code": "P05",
+  "folder": "/high_quality_architectural/1242/",
+  "arm": "gt",
+  "scale_m_per_px": 0.01,
+  "scale_factor": 1.0,
+  "score": 0.917,
+  "checks": {
+   "lateral_lines": "pass",
+   "eccentricity": "warn",
+   "beam_support": "pass",
+   "slab_span": "pass",
+   "column_continuity": "pass",
+   "orphan_nodes": "pass"
+  },
+  "area_m2": 123.1,
+  "n_cols": 16,
+  "cols_per_100m2": 13.0,
+  "area_per_col": 7.69,
+  "nn_spacing": 2.11,
+  "cols_by_source": {
+   "gnn": 3,
+   "span_rule": 1,
+   "post_floating": 6,
+   "post_span": 6
+  },
+  "size_by_source": {
+   "gnn": {
+    "250": 3
+   },
+   "span_rule": {
+    "250": 1
+   },
+   "post_floating": {
+    "250": 6
+   },
+   "post_span": {
+    "250": 6
+   }
+  },
+  "n_400": 0,
+  "n_250": 16,
+  "size_hist": {
+   "250": 16
+  },
+  "trib_median_by_source": {
+   "gnn": 3.81,
+   "span_rule": 9.81,
+   "post_floating": 0.66,
+   "post_span": 5.12
+  },
+  "conc_m3_per_m2": 0.386,
+  "col_m3_per_m2": 0.024,
+  "masonry_m3_per_m2": 0.0,
+  "vertical_m3_per_m2": 0.094,
+  "share": {
+   "col": 0.063,
+   "beam": 0.239,
+   "wall": 0.181,
+   "slab": 0.518
+  },
+  "wall_len_per_m2": 0.109,
+  "n_beams0": 27,
+  "n_sw_panels": 6,
+  "gravity_wall_len_m": 0.0,
+  "n_gw_panels": 0,
+  "ok": true,
+  "n_float_members": 0,
+  "T1": 0.22276855643214655,
+  "T_X": 0.22276855643214655,
+  "T_Y": 0.21394238908910654,
+  "max_beam_mid_mm": 3.4231309902811544,
+  "max_beam_rel_mm": 2.463151245808598,
+  "min_span_over_defl": 2245.9128557337613,
+  "roof_drift_X": 0.00022429012013515574,
+  "roof_drift_Y": 0.00020298351515428222,
+  "torsion_ratio_X": 1.01073849793754,
+  "torsion_ratio_Y": 1.0650785493512207,
+  "torsion_ratio_X_acc": 1.0969160441756856,
+  "torsion_ratio_Y_acc": 1.131342929259313,
+  "wall_shear_share_X": 0.9587764396141503,
+  "wall_shear_share_Y": 0.9489043531448473,
+  "n_hanging_nodes": 0,
+  "W_seismic_kN": 4979.251007448234,
+  "max_cantilever_tip_mm": 0.0,
+  "n_degenerate_shells": null,
+  "cr_ok": true,
+  "cr_T1": 0.30148643825711224,
+  "cr_T_X": 0.30148643825711224,
+  "cr_T_Y": 0.2986293237742295,
+  "cr_roof_drift_X": 0.00040870763547561556,
+  "cr_roof_drift_Y": 0.00039500482958572354,
+  "seconds": 24.1
+ },
+ {
+  "code": "P06",
+  "folder": "/high_quality_architectural/5570/",
+  "arm": "image",
+  "stage1_wall_iou": 0.7855,
+  "scale_m_per_px": 0.01,
+  "scale_factor": 1.0,
+  "score": 1.0,
+  "checks": {
+   "lateral_lines": "pass",
+   "eccentricity": "pass",
+   "beam_support": "pass",
+   "slab_span": "pass",
+   "column_continuity": "pass",
+   "orphan_nodes": "pass"
+  },
+  "area_m2": 125.6,
+  "n_cols": 13,
+  "cols_per_100m2": 10.3,
+  "area_per_col": 9.66,
+  "nn_spacing": 3.63,
+  "cols_by_source": {
+   "gnn": 1,
+   "span_rule": 1,
+   "post_corner": 6,
+   "post_span": 5
+  },
+  "size_by_source": {
+   "gnn": {
+    "250": 1
+   },
+   "span_rule": {
+    "250": 1
+   },
+   "post_corner": {
+    "250": 6
+   },
+   "post_span": {
+    "250": 5
+   }
+  },
+  "n_400": 0,
+  "n_250": 13,
+  "size_hist": {
+   "250": 13
+  },
+  "trib_median_by_source": {
+   "gnn": 11.19,
+   "span_rule": 7.5,
+   "post_corner": 2.25,
+   "post_span": 5.31
+  },
+  "conc_m3_per_m2": 0.414,
+  "col_m3_per_m2": 0.019,
+  "masonry_m3_per_m2": 0.0,
+  "vertical_m3_per_m2": 0.107,
+  "share": {
+   "col": 0.047,
+   "beam": 0.259,
+   "wall": 0.212,
+   "slab": 0.483
+  },
+  "wall_len_per_m2": 0.125,
+  "n_beams0": 29,
+  "n_sw_panels": 8,
+  "gravity_wall_len_m": 0.0,
+  "n_gw_panels": 0,
+  "ok": true,
+  "n_float_members": 0,
+  "T1": 0.2026529156053251,
+  "T_X": 0.19352037845324094,
+  "T_Y": 0.2026529156053251,
+  "max_beam_mid_mm": 2.4758299415162415,
+  "max_beam_rel_mm": 1.7978534931242973,
+  "min_span_over_defl": 3028.06024324126,
+  "roof_drift_X": 0.00017029383108877,
+  "roof_drift_Y": 0.00017563489286781997,
+  "torsion_ratio_X": 1.012898596613582,
+  "torsion_ratio_Y": 1.1829916257878867,
+  "torsion_ratio_X_acc": 1.1088621402761851,
+  "torsion_ratio_Y_acc": 1.3476940449215256,
+  "wall_shear_share_X": 0.9691657811335029,
+  "wall_shear_share_Y": 0.9726597230997361,
+  "n_hanging_nodes": 0,
+  "W_seismic_kN": 5510.148154364296,
+  "max_cantilever_tip_mm": 0.5163905381910416,
+  "n_degenerate_shells": null,
+  "cr_ok": true,
+  "cr_T1": 0.2811262750090285,
+  "cr_T_X": 0.2687020416467012,
+  "cr_T_Y": 0.2811262750090285,
+  "cr_roof_drift_X": 0.0003279710018993209,
+  "cr_roof_drift_Y": 0.00033874028061051976,
+  "seconds": 26.3
+ },
+ {
+  "code": "P06",
+  "folder": "/high_quality_architectural/5570/",
+  "arm": "gt",
+  "scale_m_per_px": 0.01,
+  "scale_factor": 1.0,
+  "score": 1.0,
+  "checks": {
+   "lateral_lines": "pass",
+   "eccentricity": "pass",
+   "beam_support": "pass",
+   "slab_span": "pass",
+   "column_continuity": "pass",
+   "orphan_nodes": "pass"
+  },
+  "area_m2": 125.9,
+  "n_cols": 15,
+  "cols_per_100m2": 11.9,
+  "area_per_col": 8.39,
+  "nn_spacing": 2.94,
+  "cols_by_source": {
+   "gnn": 2,
+   "span_rule": 2,
+   "post_corner": 6,
+   "post_span": 5
+  },
+  "size_by_source": {
+   "gnn": {
+    "250": 2
+   },
+   "span_rule": {
+    "250": 1,
+    "300": 1
+   },
+   "post_corner": {
+    "250": 6
+   },
+   "post_span": {
+    "250": 5
+   }
+  },
+  "n_400": 0,
+  "n_250": 14,
+  "size_hist": {
+   "250": 14,
+   "300": 1
+  },
+  "trib_median_by_source": {
+   "gnn": 8.78,
+   "span_rule": 10.22,
+   "post_corner": 2.5,
+   "post_span": 5.31
+  },
+  "conc_m3_per_m2": 0.401,
+  "col_m3_per_m2": 0.023,
+  "masonry_m3_per_m2": 0.0,
+  "vertical_m3_per_m2": 0.1,
+  "share": {
+   "col": 0.057,
+   "beam": 0.252,
+   "wall": 0.192,
+   "slab": 0.499
+  },
+  "wall_len_per_m2": 0.103,
+  "n_beams0": 28,
+  "n_sw_panels": 8,
+  "gravity_wall_len_m": 0.0,
+  "n_gw_panels": 0,
+  "ok": true,
+  "n_float_members": 0,
+  "T1": 0.2417044206827286,
+  "T_X": 0.2417044206827286,
+  "T_Y": 0.21890190016668817,
+  "max_beam_mid_mm": 2.4321932637652166,
+  "max_beam_rel_mm": 1.679206134806761,
+  "min_span_over_defl": 3231.488832677287,
+  "roof_drift_X": 0.00026268645895590587,
+  "roof_drift_Y": 0.0001890314209212559,
+  "torsion_ratio_X": 1.0663562589228275,
+  "torsion_ratio_Y": 1.4122019315176686,
+  "torsion_ratio_X_acc": 1.1224122618401724,
+  "torsion_ratio_Y_acc": 1.5325776279799046,
+  "wall_shear_share_X": 0.9490736085586936,
+  "wall_shear_share_Y": 0.9682207980961597,
+  "n_hanging_nodes": 0,
+  "W_seismic_kN": 5375.152903375132,
+  "max_cantilever_tip_mm": 0.5217834357169362,
+  "n_degenerate_shells": null,
+  "cr_ok": true,
+  "cr_T1": 0.34118490687480785,
+  "cr_T_X": 0.34118490687480785,
+  "cr_T_Y": 0.3091796193912955,
+  "cr_roof_drift_X": 0.0005234513804613654,
+  "cr_roof_drift_Y": 0.00036971049440129094,
+  "seconds": 23.7
+ },
+ {
+  "code": "P07",
+  "folder": "/high_quality_architectural/7780/",
+  "arm": "image",
+  "stage1_wall_iou": 0.7313,
+  "scale_m_per_px": 0.01,
+  "scale_factor": 1.0,
+  "score": 1.0,
+  "checks": {
+   "lateral_lines": "pass",
+   "eccentricity": "pass",
+   "beam_support": "pass",
+   "slab_span": "pass",
+   "column_continuity": "pass",
+   "orphan_nodes": "pass"
+  },
+  "area_m2": 130.8,
+  "n_cols": 16,
+  "cols_per_100m2": 12.2,
+  "area_per_col": 8.18,
+  "nn_spacing": 2.2,
+  "cols_by_source": {
+   "gnn": 6,
+   "span_rule": 2,
+   "post_corner": 3,
+   "post_span": 5
+  },
+  "size_by_source": {
+   "gnn": {
+    "250": 6
+   },
+   "span_rule": {
+    "250": 2
+   },
+   "post_corner": {
+    "250": 3
+   },
+   "post_span": {
+    "250": 5
+   }
+  },
+  "n_400": 0,
+  "n_250": 16,
+  "size_hist": {
+   "250": 16
+  },
+  "trib_median_by_source": {
+   "gnn": 4.41,
+   "span_rule": 4.0,
+   "post_corner": 3.5,
+   "post_span": 1.88
+  },
+  "conc_m3_per_m2": 0.442,
+  "col_m3_per_m2": 0.023,
+  "masonry_m3_per_m2": 0.0,
+  "vertical_m3_per_m2": 0.111,
+  "share": {
+   "col": 0.052,
+   "beam": 0.297,
+   "wall": 0.199,
+   "slab": 0.452
+  },
+  "wall_len_per_m2": 0.155,
+  "n_beams0": 40,
+  "n_sw_panels": 11,
+  "gravity_wall_len_m": 0.0,
+  "n_gw_panels": 0,
+  "ok": true,
+  "n_float_members": 0,
+  "T1": 0.2065350657117406,
+  "T_X": 0.1635277545381349,
+  "T_Y": 0.18258329525905975,
+  "max_beam_mid_mm": 1.2885189224260616,
+  "max_beam_rel_mm": 0.7065505135810923,
+  "min_span_over_defl": 6720.839555306578,
+  "roof_drift_X": 0.0001244407955176618,
+  "roof_drift_Y": 0.0001627476381687269,
+  "torsion_ratio_X": 1.067500202859622,
+  "torsion_ratio_Y": 1.1765036141720426,
+  "torsion_ratio_X_acc": 1.183128850087688,
+  "torsion_ratio_Y_acc": 1.421405252660882,
+  "wall_shear_share_X": 0.9744438279219979,
+  "wall_shear_share_Y": 0.9675082392205728,
+  "n_hanging_nodes": 0,
+  "W_seismic_kN": 5944.426076067287,
+  "max_cantilever_tip_mm": -0.0009348668693526241,
+  "n_degenerate_shells": null,
+  "cr_ok": true,
+  "cr_T1": 0.2915036574350828,
+  "cr_T_X": 0.23068082467721135,
+  "cr_T_Y": 0.252378096558796,
+  "cr_roof_drift_X": 0.0002479343963703521,
+  "cr_roof_drift_Y": 0.00031303479152339084,
+  "seconds": 26.9
+ },
+ {
+  "code": "P07",
+  "folder": "/high_quality_architectural/7780/",
+  "arm": "gt",
+  "scale_m_per_px": 0.01,
+  "scale_factor": 1.0,
+  "score": 1.0,
+  "checks": {
+   "lateral_lines": "pass",
+   "eccentricity": "pass",
+   "beam_support": "pass",
+   "slab_span": "pass",
+   "column_continuity": "pass",
+   "orphan_nodes": "pass"
+  },
+  "area_m2": 131.2,
+  "n_cols": 19,
+  "cols_per_100m2": 14.5,
+  "area_per_col": 6.91,
+  "nn_spacing": 1.86,
+  "cols_by_source": {
+   "gnn": 10,
+   "span_rule": 2,
+   "post_beam_end": 1,
+   "post_corner": 1,
+   "post_span": 5
+  },
+  "size_by_source": {
+   "gnn": {
+    "250": 10
+   },
+   "span_rule": {
+    "250": 2
+   },
+   "post_beam_end": {
+    "250": 1
+   },
+   "post_corner": {
+    "250": 1
+   },
+   "post_span": {
+    "250": 5
+   }
+  },
+  "n_400": 0,
+  "n_250": 19,
+  "size_hist": {
+   "250": 19
+  },
+  "trib_median_by_source": {
+   "gnn": 2.94,
+   "span_rule": 7.0,
+   "post_beam_end": 4.44,
+   "post_corner": 3.06,
+   "post_span": 2.56
+  },
+  "conc_m3_per_m2": 0.433,
+  "col_m3_per_m2": 0.027,
+  "masonry_m3_per_m2": 0.0,
+  "vertical_m3_per_m2": 0.106,
+  "share": {
+   "col": 0.063,
+   "beam": 0.295,
+   "wall": 0.181,
+   "slab": 0.462
+  },
+  "wall_len_per_m2": 0.164,
+  "n_beams0": 40,
+  "n_sw_panels": 9,
+  "gravity_wall_len_m": 0.0,
+  "n_gw_panels": 0,
+  "ok": true,
+  "n_float_members": 0,
+  "T1": 0.25519073370338785,
+  "T_X": 0.19931454690443542,
+  "T_Y": 0.19290866506951407,
+  "max_beam_mid_mm": 1.403130677255866,
+  "max_beam_rel_mm": 0.8269969025342556,
+  "min_span_over_defl": 5840.046057246202,
+  "roof_drift_X": 0.0001918729626322903,
+  "roof_drift_Y": 0.0001854747785977295,
+  "torsion_ratio_X": 1.1663374651693714,
+  "torsion_ratio_Y": 1.2971799986798997,
+  "torsion_ratio_X_acc": 1.2758082077621005,
+  "torsion_ratio_Y_acc": 1.6065926107008042,
+  "wall_shear_share_X": 0.9511649441711753,
+  "wall_shear_share_Y": 0.9596326867050395,
+  "n_hanging_nodes": 0,
+  "W_seismic_kN": 5902.155380619844,
+  "max_cantilever_tip_mm": 0.0,
+  "n_degenerate_shells": null,
+  "cr_ok": true,
+  "cr_T1": 0.3537184962987929,
+  "cr_T_X": 0.27528680381731285,
+  "cr_T_Y": 0.27528680381731285,
+  "cr_roof_drift_X": 0.0003610896113977056,
+  "cr_roof_drift_Y": 0.0003531875808633004,
+  "seconds": 26.4
+ },
+ {
+  "code": "P08",
+  "folder": "/high_quality_architectural/1910/",
+  "arm": "image",
+  "stage1_wall_iou": 0.6897,
+  "scale_m_per_px": 0.01,
+  "scale_factor": 1.0,
+  "score": 0.917,
+  "checks": {
+   "lateral_lines": "pass",
+   "eccentricity": "warn",
+   "beam_support": "pass",
+   "slab_span": "pass",
+   "column_continuity": "pass",
+   "orphan_nodes": "pass"
+  },
+  "area_m2": 178.0,
+  "n_cols": 18,
+  "cols_per_100m2": 10.1,
+  "area_per_col": 9.89,
+  "nn_spacing": 2.23,
+  "cols_by_source": {
+   "gnn": 2,
+   "span_rule": 2,
+   "cover": 2,
+   "post_corner": 6,
+   "post_span": 6
+  },
+  "size_by_source": {
+   "gnn": {
+    "250": 2
+   },
+   "span_rule": {
+    "250": 2
+   },
+   "cover": {
+    "250": 2
+   },
+   "post_corner": {
+    "250": 6
+   },
+   "post_span": {
+    "250": 6
+   }
+  },
+  "n_400": 0,
+  "n_250": 18,
+  "size_hist": {
+   "250": 18
+  },
+  "trib_median_by_source": {
+   "gnn": 5.25,
+   "span_rule": 5.56,
+   "cover": 6.22,
+   "post_corner": 1.72,
+   "post_span": 5.09
+  },
+  "conc_m3_per_m2": 0.391,
+  "col_m3_per_m2": 0.019,
+  "masonry_m3_per_m2": 0.0,
+  "vertical_m3_per_m2": 0.102,
+  "share": {
+   "col": 0.048,
+   "beam": 0.229,
+   "wall": 0.211,
+   "slab": 0.511
+  },
+  "wall_len_per_m2": 0.145,
+  "n_beams0": 35,
+  "n_sw_panels": 11,
+  "gravity_wall_len_m": 0.0,
+  "n_gw_panels": 0,
+  "ok": true,
+  "n_float_members": 0,
+  "T1": 0.3354596955446196,
+  "T_X": 0.20084168795557303,
+  "T_Y": 0.20084168795557303,
+  "max_beam_mid_mm": 2.801769616964117,
+  "max_beam_rel_mm": 1.905021834240761,
+  "min_span_over_defl": 2979.7033808078677,
+  "roof_drift_X": 0.00020342340405734349,
+  "roof_drift_Y": 0.0002513126049871478,
+  "torsion_ratio_X": 1.3436058651016674,
+  "torsion_ratio_Y": 2.0178739633210725,
+  "torsion_ratio_X_acc": 1.4314457258389237,
+  "torsion_ratio_Y_acc": 2.3419213937199923,
+  "wall_shear_share_X": 0.9626590669464155,
+  "wall_shear_share_Y": 0.9678791847782231,
+  "n_hanging_nodes": 0,
+  "W_seismic_kN": 7207.884969841375,
+  "max_cantilever_tip_mm": 0.0,
+  "n_degenerate_shells": null,
+  "cr_ok": true,
+  "cr_T1": 0.47245092494660657,
+  "cr_T_X": 0.28192505135434603,
+  "cr_T_Y": 0.28192505135434603,
+  "cr_roof_drift_X": 0.0003994341411007799,
+  "cr_roof_drift_Y": 0.000498915890323798,
+  "seconds": 33.2
+ },
+ {
+  "code": "P08",
+  "folder": "/high_quality_architectural/1910/",
+  "arm": "gt",
+  "scale_m_per_px": 0.01,
+  "scale_factor": 1.0,
+  "score": 0.917,
+  "checks": {
+   "lateral_lines": "pass",
+   "eccentricity": "warn",
+   "beam_support": "pass",
+   "slab_span": "pass",
+   "column_continuity": "pass",
+   "orphan_nodes": "pass"
+  },
+  "area_m2": 178.6,
+  "n_cols": 15,
+  "cols_per_100m2": 8.4,
+  "area_per_col": 11.91,
+  "nn_spacing": 4.03,
+  "cols_by_source": {
+   "gnn": 4,
+   "span_rule": 1,
+   "cover": 1,
+   "post_corner": 4,
+   "post_span": 5
+  },
+  "size_by_source": {
+   "gnn": {
+    "250": 4
+   },
+   "span_rule": {
+    "250": 1
+   },
+   "cover": {
+    "250": 1
+   },
+   "post_corner": {
+    "250": 4
+   },
+   "post_span": {
+    "250": 5
+   }
+  },
+  "n_400": 0,
+  "n_250": 15,
+  "size_hist": {
+   "250": 15
+  },
+  "trib_median_by_source": {
+   "gnn": 4.88,
+   "span_rule": 5.0,
+   "cover": 5.25,
+   "post_corner": 1.75,
+   "post_span": 4.31
+  },
+  "conc_m3_per_m2": 0.427,
+  "col_m3_per_m2": 0.016,
+  "masonry_m3_per_m2": 0.0,
+  "vertical_m3_per_m2": 0.117,
+  "share": {
+   "col": 0.037,
+   "beam": 0.257,
+   "wall": 0.238,
+   "slab": 0.468
+  },
+  "wall_len_per_m2": 0.182,
+  "n_beams0": 41,
+  "n_sw_panels": 16,
+  "gravity_wall_len_m": 0.0,
+  "n_gw_panels": 0,
+  "ok": true,
+  "n_float_members": 0,
+  "T1": 0.21079054103415168,
+  "T_X": 0.21079054103415168,
+  "T_Y": 0.08273948941047726,
+  "max_beam_mid_mm": 1.7797787972507324,
+  "max_beam_rel_mm": 1.0202935039663892,
+  "min_span_over_defl": 4961.611517000075,
+  "roof_drift_X": 0.00016280346039879357,
+  "roof_drift_Y": 8.303382335305887e-05,
+  "torsion_ratio_X": 1.1307087430720404,
+  "torsion_ratio_Y": 2.167069756593724,
+  "torsion_ratio_X_acc": 1.1634491549171373,
+  "torsion_ratio_Y_acc": 2.326234160122044,
+  "wall_shear_share_X": 0.9739749953747046,
+  "wall_shear_share_Y": 0.9872336054759037,
+  "n_hanging_nodes": 0,
+  "W_seismic_kN": 7688.536947142504,
+  "max_cantilever_tip_mm": 0.0,
+  "n_degenerate_shells": null,
+  "cr_ok": true,
+  "cr_T1": 0.2959606342982511,
+  "cr_T_X": 0.2959606342982511,
+  "cr_T_Y": 0.11695784774768199,
+  "cr_roof_drift_X": 0.0003213342919142879,
+  "cr_roof_drift_Y": 0.0001644702828706544,
+  "seconds": 32.4
+ },
+ {
+  "code": "P09",
+  "folder": "/high_quality_architectural/2530/",
+  "arm": "image",
+  "stage1_wall_iou": 0.7384,
+  "scale_m_per_px": 0.01,
+  "scale_factor": 1.0,
+  "score": 1.0,
+  "checks": {
+   "lateral_lines": "pass",
+   "eccentricity": "pass",
+   "beam_support": "pass",
+   "slab_span": "pass",
+   "column_continuity": "pass",
+   "orphan_nodes": "pass"
+  },
+  "area_m2": 175.6,
+  "n_cols": 23,
+  "cols_per_100m2": 13.1,
+  "area_per_col": 7.64,
+  "nn_spacing": 1.82,
+  "cols_by_source": {
+   "gnn": 8,
+   "span_rule": 1,
+   "cover": 2,
+   "post_floating": 4,
+   "post_span": 8
+  },
+  "size_by_source": {
+   "gnn": {
+    "250": 8
+   },
+   "span_rule": {
+    "250": 1
+   },
+   "cover": {
+    "250": 2
+   },
+   "post_floating": {
+    "250": 4
+   },
+   "post_span": {
+    "250": 8
+   }
+  },
+  "n_400": 0,
+  "n_250": 23,
+  "size_hist": {
+   "250": 23
+  },
+  "trib_median_by_source": {
+   "gnn": 6.12,
+   "span_rule": 4.62,
+   "cover": 8.0,
+   "post_floating": 2.25,
+   "post_span": 3.09
+  },
+  "conc_m3_per_m2": 0.404,
+  "col_m3_per_m2": 0.025,
+  "masonry_m3_per_m2": 0.0,
+  "vertical_m3_per_m2": 0.094,
+  "share": {
+   "col": 0.061,
+   "beam": 0.27,
+   "wall": 0.173,
+   "slab": 0.496
+  },
+  "wall_len_per_m2": 0.109,
+  "n_beams0": 43,
+  "n_sw_panels": 9,
+  "gravity_wall_len_m": 0.0,
+  "n_gw_panels": 0,
+  "ok": true,
+  "n_float_members": 0,
+  "T1": 0.2142664178946175,
+  "T_X": 0.15188863692830634,
+  "T_Y": 0.16082227949294445,
+  "max_beam_mid_mm": 1.903597869182528,
+  "max_beam_rel_mm": 1.2054784852606235,
+  "min_span_over_defl": 4441.314718131097,
+  "roof_drift_X": 0.00010503809328881488,
+  "roof_drift_Y": 0.00014186839186511966,
+  "torsion_ratio_X": 1.1197398151276317,
+  "torsion_ratio_Y": 1.4040687517249308,
+  "torsion_ratio_X_acc": 1.2728242448363534,
+  "torsion_ratio_Y_acc": 1.6468225829125946,
+  "wall_shear_share_X": 0.9722262757991296,
+  "wall_shear_share_Y": 0.9730055690458784,
+  "n_hanging_nodes": 0,
+  "W_seismic_kN": 7605.051964501704,
+  "max_cantilever_tip_mm": 0.0,
+  "n_degenerate_shells": null,
+  "cr_ok": true,
+  "cr_T1": 0.30109512160178786,
+  "cr_T_X": 0.21394476116786354,
+  "cr_T_Y": 0.21779866124110198,
+  "cr_roof_drift_X": 0.00020810828176981373,
+  "cr_roof_drift_Y": 0.0002669478517918788,
+  "seconds": 28.8
+ },
+ {
+  "code": "P09",
+  "folder": "/high_quality_architectural/2530/",
+  "arm": "gt",
+  "scale_m_per_px": 0.01,
+  "scale_factor": 1.0,
+  "score": 1.0,
+  "checks": {
+   "lateral_lines": "pass",
+   "eccentricity": "pass",
+   "beam_support": "pass",
+   "slab_span": "pass",
+   "column_continuity": "pass",
+   "orphan_nodes": "pass"
+  },
+  "area_m2": 177.8,
+  "n_cols": 19,
+  "cols_per_100m2": 10.7,
+  "area_per_col": 9.36,
+  "nn_spacing": 2.1,
+  "cols_by_source": {
+   "gnn": 7,
+   "span_rule": 4,
+   "post_corner": 1,
+   "post_span": 7
+  },
+  "size_by_source": {
+   "gnn": {
+    "250": 7
+   },
+   "span_rule": {
+    "250": 4
+   },
+   "post_corner": {
+    "250": 1
+   },
+   "post_span": {
+    "250": 6,
+    "300": 1
+   }
+  },
+  "n_400": 0,
+  "n_250": 18,
+  "size_hist": {
+   "250": 18,
+   "300": 1
+  },
+  "trib_median_by_source": {
+   "gnn": 3.94,
+   "span_rule": 5.34,
+   "post_corner": 2.69,
+   "post_span": 3.38
+  },
+  "conc_m3_per_m2": 0.378,
+  "col_m3_per_m2": 0.02,
+  "masonry_m3_per_m2": 0.0,
+  "vertical_m3_per_m2": 0.082,
+  "share": {
+   "col": 0.054,
+   "beam": 0.254,
+   "wall": 0.163,
+   "slab": 0.529
+  },
+  "wall_len_per_m2": 0.112,
+  "n_beams0": 38,
+  "n_sw_panels": 9,
+  "gravity_wall_len_m": 0.0,
+  "n_gw_panels": 0,
+  "ok": true,
+  "n_float_members": 0,
+  "T1": 0.22276831841592573,
+  "T_X": 0.14048677607431315,
+  "T_Y": 0.20221424642559263,
+  "max_beam_mid_mm": 1.6669617896733444,
+  "max_beam_rel_mm": 0.7148827856375818,
+  "min_span_over_defl": 6055.678059360472,
+  "roof_drift_X": 9.177702313505721e-05,
+  "roof_drift_Y": 0.00018685436196902387,
+  "torsion_ratio_X": 1.2530468458755994,
+  "torsion_ratio_Y": 1.0357853890456807,
+  "torsion_ratio_X_acc": 1.4558909428912792,
+  "torsion_ratio_Y_acc": 1.2819617313622134,
+  "wall_shear_share_X": 0.9751994746567808,
+  "wall_shear_share_Y": 0.9736865161123003,
+  "n_hanging_nodes": 0,
+  "W_seismic_kN": 7341.4594268309465,
+  "max_cantilever_tip_mm": 0.0,
+  "n_degenerate_shells": null,
+  "cr_ok": true,
+  "cr_T1": 0.3141400597833389,
+  "cr_T_X": 0.1982689783773123,
+  "cr_T_Y": 0.28469295655378246,
+  "cr_roof_drift_X": 0.00018259945106465717,
+  "cr_roof_drift_Y": 0.00037051589609426696,
+  "seconds": 27.0
+ },
+ {
+  "code": "P10",
+  "folder": "/high_quality_architectural/287/",
+  "arm": "image",
+  "stage1_wall_iou": 0.6263,
+  "scale_m_per_px": 0.01,
+  "scale_factor": 1.0,
+  "score": 1.0,
+  "checks": {
+   "lateral_lines": "pass",
+   "eccentricity": "pass",
+   "beam_support": "pass",
+   "slab_span": "pass",
+   "column_continuity": "pass",
+   "orphan_nodes": "pass"
+  },
+  "area_m2": 184.4,
+  "n_cols": 21,
+  "cols_per_100m2": 11.4,
+  "area_per_col": 8.78,
+  "nn_spacing": 2.05,
+  "cols_by_source": {
+   "gnn": 2,
+   "cover": 1,
+   "post_floating": 14,
+   "post_span": 4
+  },
+  "size_by_source": {
+   "gnn": {
+    "250": 2
+   },
+   "cover": {
+    "250": 1
+   },
+   "post_floating": {
+    "250": 14
+   },
+   "post_span": {
+    "250": 4
+   }
+  },
+  "n_400": 0,
+  "n_250": 21,
+  "size_hist": {
+   "250": 21
+  },
+  "trib_median_by_source": {
+   "gnn": 3.5,
+   "cover": 4.5,
+   "post_floating": 3.06,
+   "post_span": 3.75
+  },
+  "conc_m3_per_m2": 0.391,
+  "col_m3_per_m2": 0.021,
+  "masonry_m3_per_m2": 0.0,
+  "vertical_m3_per_m2": 0.1,
+  "share": {
+   "col": 0.055,
+   "beam": 0.233,
+   "wall": 0.201,
+   "slab": 0.512
+  },
+  "wall_len_per_m2": 0.155,
+  "n_beams0": 38,
+  "n_sw_panels": 14,
+  "gravity_wall_len_m": 0.0,
+  "n_gw_panels": 0,
+  "ok": true,
+  "n_float_members": 0,
+  "T1": 0.20365543306860703,
+  "T_X": 0.13476106558890372,
+  "T_Y": 0.15969077939146145,
+  "max_beam_mid_mm": 1.9622387822570475,
+  "max_beam_rel_mm": 1.3958604888821133,
+  "min_span_over_defl": 3612.5648080373194,
+  "roof_drift_X": 8.265671553694993e-05,
+  "roof_drift_Y": 0.00012654803837234063,
+  "torsion_ratio_X": 1.0368274746135568,
+  "torsion_ratio_Y": 1.4020375313992322,
+  "torsion_ratio_X_acc": 1.1947548534018266,
+  "torsion_ratio_Y_acc": 1.8029403613011992,
+  "wall_shear_share_X": 0.9817438185318743,
+  "wall_shear_share_Y": 0.9786077937429358,
+  "n_hanging_nodes": 0,
+  "W_seismic_kN": 7561.634801712964,
+  "max_cantilever_tip_mm": 0.0,
+  "n_degenerate_shells": null,
+  "cr_ok": true,
+  "cr_T1": 0.2859558653048797,
+  "cr_T_X": 0.1897111411090074,
+  "cr_T_Y": 0.2251001200469248,
+  "cr_roof_drift_X": 0.00016373854521292426,
+  "cr_roof_drift_Y": 0.00025223251729729573,
+  "seconds": 32.2
+ },
+ {
+  "code": "P10",
+  "folder": "/high_quality_architectural/287/",
+  "arm": "gt",
+  "scale_m_per_px": 0.01,
+  "scale_factor": 1.0,
+  "score": 1.0,
+  "checks": {
+   "lateral_lines": "pass",
+   "eccentricity": "pass",
+   "beam_support": "pass",
+   "slab_span": "pass",
+   "column_continuity": "pass",
+   "orphan_nodes": "pass"
+  },
+  "area_m2": 170.7,
+  "n_cols": 26,
+  "cols_per_100m2": 15.2,
+  "area_per_col": 6.57,
+  "nn_spacing": 1.76,
+  "cols_by_source": {
+   "gnn": 2,
+   "span_rule": 1,
+   "cover": 1,
+   "post_corner": 18,
+   "post_span": 4
+  },
+  "size_by_source": {
+   "gnn": {
+    "250": 2
+   },
+   "span_rule": {
+    "250": 1
+   },
+   "cover": {
+    "250": 1
+   },
+   "post_corner": {
+    "250": 18
+   },
+   "post_span": {
+    "250": 4
+   }
+  },
+  "n_400": 0,
+  "n_250": 26,
+  "size_hist": {
+   "250": 26
+  },
+  "trib_median_by_source": {
+   "gnn": 3.81,
+   "span_rule": 11.69,
+   "cover": 4.88,
+   "post_corner": 2.28,
+   "post_span": 2.84
+  },
+  "conc_m3_per_m2": 0.407,
+  "col_m3_per_m2": 0.029,
+  "masonry_m3_per_m2": 0.0,
+  "vertical_m3_per_m2": 0.105,
+  "share": {
+   "col": 0.07,
+   "beam": 0.249,
+   "wall": 0.189,
+   "slab": 0.492
+  },
+  "wall_len_per_m2": 0.163,
+  "n_beams0": 44,
+  "n_sw_panels": 12,
+  "gravity_wall_len_m": 0.0,
+  "n_gw_panels": 0,
+  "ok": true,
+  "n_float_members": 0,
+  "T1": 0.19258097905159377,
+  "T_X": 0.15798809621890267,
+  "T_Y": 0.1494643026617861,
+  "max_beam_mid_mm": 2.0349690451220885,
+  "max_beam_rel_mm": 1.465892516062412,
+  "min_span_over_defl": 3709.332409182626,
+  "roof_drift_X": 0.00011305772978202215,
+  "roof_drift_Y": 0.00010070631743437671,
+  "torsion_ratio_X": 1.076012781446227,
+  "torsion_ratio_Y": 1.0952391337712046,
+  "torsion_ratio_X_acc": 1.1967006124341895,
+  "torsion_ratio_Y_acc": 1.6425576109960318,
+  "wall_shear_share_X": 0.9682503061114073,
+  "wall_shear_share_Y": 0.9756366902378422,
+  "n_hanging_nodes": 0,
+  "W_seismic_kN": 7118.075297409948,
+  "max_cantilever_tip_mm": 0.0,
+  "n_degenerate_shells": null,
+  "cr_ok": true,
+  "cr_T1": 0.2698528686586848,
+  "cr_T_X": 0.2230897159454131,
+  "cr_T_Y": 0.20638535884962023,
+  "cr_roof_drift_X": 0.00022516801591051667,
+  "cr_roof_drift_Y": 0.00019120260036742422,
+  "seconds": 29.1
+ }
+]

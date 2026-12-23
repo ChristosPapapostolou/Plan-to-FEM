@@ -1,0 +1,132 @@
+{
+ "plan_01_houseA_ground": {
+  "n_engineer_in_image": 12,
+  "n_cols": 15,
+  "n_walls": 3,
+  "ptf_area_m2": 2.47,
+  "scores": {
+   "0.5": {
+    "recall": 0.75,
+    "recall_columns_only": 0.583,
+    "col_support": 0.733,
+    "wall_support": 1.0,
+    "chance_recall": 0.673,
+    "chance_recall_columns_only": 0.529,
+    "chance_col_support": 0.614
+   },
+   "1.0": {
+    "recall": 0.917,
+    "recall_columns_only": 0.75,
+    "col_support": 0.933,
+    "wall_support": 1.0,
+    "chance_recall": 0.72,
+    "chance_recall_columns_only": 0.61,
+    "chance_col_support": 0.743
+   }
+  }
+ },
+ "plan_02_houseA_first": {
+  "n_engineer_in_image": 12,
+  "n_cols": 9,
+  "n_walls": 7,
+  "ptf_area_m2": 3.34,
+  "scores": {
+   "0.5": {
+    "recall": 1.0,
+    "recall_columns_only": 0.583,
+    "col_support": 0.778,
+    "wall_support": 0.714,
+    "chance_recall": 0.66,
+    "chance_recall_columns_only": 0.351,
+    "chance_col_support": 0.58
+   },
+   "1.0": {
+    "recall": 1.0,
+    "recall_columns_only": 0.667,
+    "col_support": 1.0,
+    "wall_support": 0.714,
+    "chance_recall": 0.706,
+    "chance_recall_columns_only": 0.433,
+    "chance_col_support": 0.734
+   }
+  }
+ },
+ "plan_08_villa_v1": {
+  "n_engineer_in_image": 7,
+  "n_cols": 4,
+  "n_walls": 4,
+  "ptf_area_m2": 1.75,
+  "scores": {
+   "0.5": {
+    "recall": 1.0,
+    "recall_columns_only": 0.571,
+    "col_support": 1.0,
+    "wall_support": 1.0,
+    "chance_recall": 0.539,
+    "chance_recall_columns_only": 0.221,
+    "chance_col_support": 0.432
+   },
+   "1.0": {
+    "recall": 1.0,
+    "recall_columns_only": 0.571,
+    "col_support": 1.0,
+    "wall_support": 1.0,
+    "chance_recall": 0.588,
+    "chance_recall_columns_only": 0.309,
+    "chance_col_support": 0.62
+   }
+  }
+ },
+ "plan_09_villa_v3": {
+  "n_engineer_in_image": 7,
+  "n_cols": 8,
+  "n_walls": 5,
+  "ptf_area_m2": 1.86,
+  "scores": {
+   "0.5": {
+    "recall": 1.0,
+    "recall_columns_only": 0.714,
+    "col_support": 0.75,
+    "wall_support": 0.8,
+    "chance_recall": 0.698,
+    "chance_recall_columns_only": 0.472,
+    "chance_col_support": 0.546
+   },
+   "1.0": {
+    "recall": 1.0,
+    "recall_columns_only": 0.857,
+    "col_support": 0.875,
+    "wall_support": 0.8,
+    "chance_recall": 0.769,
+    "chance_recall_columns_only": 0.616,
+    "chance_col_support": 0.813
+   }
+  }
+ },
+ "plan_10_villa_v5": {
+  "n_engineer_in_image": 9,
+  "n_cols": 10,
+  "n_walls": 4,
+  "ptf_area_m2": 2.12,
+  "scores": {
+   "0.5": {
+    "recall": 1.0,
+    "recall_columns_only": 0.667,
+    "col_support": 0.9,
+    "wall_support": 1.0,
+    "chance_recall": 0.736,
+    "chance_recall_columns_only": 0.438,
+    "chance_col_support": 0.516
+   },
+   "1.0": {
+    "recall": 1.0,
+    "recall_columns_only": 0.778,
+    "col_support": 1.0,
+    "wall_support": 1.0,
+    "chance_recall": 0.81,
+    "chance_recall_columns_only": 0.628,
+    "chance_col_support": 0.809
+   }
+  }
+ }
+}

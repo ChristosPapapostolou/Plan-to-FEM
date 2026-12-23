@@ -1,0 +1,6 @@
+{
+ "best_val_micro_iou": 0.7804,
+ "best_epoch": 34,
+ "epochs_run": 49,
+ "best_sha256": "ffecc7a34ec1c1fba41d03c720e9acaae2b6508f6795af8eafdd49ebec5bd005"
+}

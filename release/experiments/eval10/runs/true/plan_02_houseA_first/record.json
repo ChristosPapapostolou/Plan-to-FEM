@@ -1,0 +1,134 @@
+{
+ "plan": "plan_02_houseA_first",
+ "arm": "true",
+ "storeys": 2,
+ "scale_m_per_px": 0.02,
+ "scale_factor": 1.0,
+ "n_walls_stage2": 35,
+ "sw_selection": {
+  "mode": "budget",
+  "target_ratio": 0.01,
+  "partition_max_t": 0.125,
+  "plan_area_m2": 122.51,
+  "target": 0.01,
+  "ratio_x": 0.0126,
+  "ratio_y": 0.01,
+  "n_partitions": 0,
+  "n_partitions_promoted": 0,
+  "n_balanced": 1,
+  "residual_ecc": -0.1532,
+  "anchor_cap": true,
+  "n_anchors_trimmed": 4,
+  "l_s_m": 4.46,
+  "r_over_ls_before": 1.1507,
+  "r_over_ls": 1.1507,
+  "torsion_check": false,
+  "n_torsion": 0
+ },
+ "score": 0.917,
+ "checks": {
+  "lateral_lines": "pass",
+  "eccentricity": "warn",
+  "beam_support": "pass",
+  "slab_span": "pass",
+  "column_continuity": "pass",
+  "orphan_nodes": "pass"
+ },
+ "torsion": {
+  "r_over_ls": 1.2339,
+  "stiffness": "shear",
+  "r_x_m": 6.171,
+  "r_y_m": 5.185,
+  "l_s_m": 4.202,
+  "e0x_m": 0.927,
+  "e0y_m": 1.805,
+  "flexible": false,
+  "regular": false
+ },
+ "area_m2": 105.8,
+ "n_cols": 9,
+ "cols_per_100m2": 8.5,
+ "area_per_col": 11.76,
+ "nn_spacing": 3.56,
+ "cols_by_source": {
+  "gnn": 2,
+  "cover": 1,
+  "post_corner": 3,
+  "post_span": 3
+ },
+ "size_by_source": {
+  "gnn": {
+   "250": 2
+  },
+  "cover": {
+   "250": 1
+  },
+  "post_corner": {
+   "250": 3
+  },
+  "post_span": {
+   "250": 3
+  }
+ },
+ "n_400": 0,
+ "n_250": 9,
+ "size_hist": {
+  "250": 9
+ },
+ "trib_median_by_source": {
+  "gnn": 6.69,
+  "cover": 4.19,
+  "post_corner": 3.69,
+  "post_span": 5.44
+ },
+ "conc_m3_per_m2": 0.388,
+ "col_m3_per_m2": 0.016,
+ "masonry_m3_per_m2": 0.0,
+ "vertical_m3_per_m2": 0.095,
+ "share": {
+  "col": 0.041,
+  "beam": 0.241,
+  "wall": 0.203,
+  "slab": 0.515
+ },
+ "wall_len_per_m2": 0.118,
+ "n_beams0": 21,
+ "n_sw_panels": 7,
+ "gravity_wall_len_m": 0.0,
+ "n_gw_panels": 0,
+ "footprint": {
+  "ok": true,
+  "area_m2": 106.04,
+  "hull_area_m2": 122.51,
+  "sw_coverage": 1.0,
+  "wall_coverage": 0.907,
+  "bridge_m": 6.0
+ },
+ "ok": true,
+ "n_float_members": 0,
+ "max_uz_mm": 1.2661610470863551,
+ "max_beam_mid_mm": 1.2661610470863551,
+ "T1": 0.139021298853529,
+ "T_X": 0.11607020312123566,
+ "T_Y": 0.139021298853529,
+ "EC8_T1_walls": 0.19168293127388175,
+ "wall_share_gravity": 0.6129066926164278,
+ "wall_shear_share_X": 0.9741627401201841,
+ "wall_shear_share_Y": 0.9738201358274435,
+ "roof_drift_X": 7.405454785149344e-05,
+ "roof_drift_Y": 0.00011053651896761808,
+ "torsion_ratio_X": 1.323996056658498,
+ "torsion_ratio_Y": 1.144654729705856,
+ "torsion_ratio_X_acc": 1.4067701746613521,
+ "torsion_ratio_Y_acc": 1.2171543075922315,
+ "W_seismic_kN": 2802.3964997905346,
+ "equilibrium_err": 4.695353313406507e-14,
+ "n_hanging_nodes": 0,
+ "cr_ok": true,
+ "cr_T1": 0.1960450000498314,
+ "cr_T_X": 0.16254544983089297,
+ "cr_T_Y": 0.1960450000498314,
+ "cr_roof_drift_X": 0.0001431270739978214,
+ "cr_roof_drift_Y": 0.00022056976094277144,
+ "seconds": 20.4
+}

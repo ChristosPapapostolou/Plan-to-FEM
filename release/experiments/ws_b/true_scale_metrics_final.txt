@@ -1,0 +1,28 @@
+== full_true_published_final (n=4572)
+ area m2 median 318
+ score mean 0.862; T1 gross median 0.105; cracked 0.141 (p95 0.232)
+ cracked drift permille median/p95/max 0.06/0.16/8.5
+ torsion>1.5 without/with acc: 650/1051
+ wall shear share X median 0.996
+ max gravity defl 78.50, p95 8.18, plans >20mm 9; mean hanging 0.523
+ columns total 298109; at 250 43468; at 400 250159; >=450 941 on 834 plans; max size 1400
+ n_cols median 59; per100 17.8; area/col 5.62; nn 1.01; conc 0.629
+   lateral_lines: fail 12 warn 0
+   eccentricity: fail 2305 warn 947
+   beam_support: fail 0 warn 0
+   slab_span: fail 423 warn 1121
+   column_continuity: fail 1 warn 0
+== full_true_new_final (n=4572)
+ area m2 median 294
+ score mean 0.962; T1 gross median 0.225; cracked 0.316 (p95 0.503)
+ cracked drift permille median/p95/max 0.31/0.69/23.9
+ torsion>1.5 without/with acc: 731/1502
+ wall shear share X median 0.984
+ max gravity defl 5.97, p95 4.46, plans >20mm 0; mean hanging 0.016
+ columns total 132364; at 250 93806; at 400 6848; >=450 2967 on 1071 plans; max size 600
+ n_cols median 25; per100 8.4; area/col 11.91; nn 2.45; conc 0.371
+   lateral_lines: fail 15 warn 0
+   eccentricity: fail 511 warn 910
+   beam_support: fail 0 warn 0
+   slab_span: fail 0 warn 98
+   column_continuity: fail 0 warn 3

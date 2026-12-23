@@ -1,14 +1,18 @@
 # Data availability
-## Deposited here
-Pipeline code, trained checkpoints, configuration files, the synthetic dataset
-generator with its seed list, fixed data splits, evaluation plan identifiers and
-machine-readable outputs.
+
+## In this repository
+
+The code, the configuration files, the data splits, the synthetic plan generator with its seeds, the identifiers of the
+evaluation plans, the machine-readable outputs of the paper and the graph-network checkpoints. The Stage-1 checkpoint is on
+Zenodo (https://doi.org/10.5281/zenodo.23209324). `checkpoints/checksums.json` lists the SHA-256 of all of them.
 
 ## Not redistributed
-- **StructGAN**: Shear-wall design pairs from the StructGAN corpus. NOT redistributed. Obtain from the original authors. This deposit contains only the identifiers of the pairs used in each split (splits/structgan_*.txt).
-- **CubiCasa5K**: Publicly available under its own licence. NOT redistributed. The official 4199/399/399 split files ship with the dataset and are used unmodified.
-- **Modified Swiss Dwellings (MSD)**: Publicly available under its own licence. NOT redistributed. Plan identifiers used are listed in splits/msd_plan_ids.txt.
-- **Ten evaluation drawings** (floor_plan_1-9, plan_05): not redistributed in this deposit.
 
-No restriction applies to the code, checkpoints or derived results in this
-deposit; they are released for unrestricted academic use.
+- **CubiCasa5K** is available at https://zenodo.org/records/2613548 (CC BY-NC-SA 4.0). It is used with its official splits;
+  the plans left out are in `splits/cubicasa5k_excluded.csv`. The deployed Stage-1 checkpoint was trained on it.
+- **StructGAN** pairs must be obtained from their authors. The drawings used, their building groups and folds are in
+  `splits/`.
+- **Modified Swiss Dwellings (MSD)** is available from its authors under its own licence. The 4,572 plans used are in
+  `splits/msd_plan_ids.txt`.
+- **Real project drawings and engineer designs** (ten drawings, five sets of formwork members, one structural report) are
+  used with the agreement of their owners or designers. Only model quantities are published here.

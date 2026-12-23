@@ -1,5 +1,10 @@
 [
   {
+    "path": "stages/stage_1/stage1_cc5k_mitb4_mo_s0.pth",
+    "bytes": 257298123,
+    "sha256": "ffecc7a34ec1c1fba41d03c720e9acaae2b6508f6795af8eafdd49ebec5bd005"
+  },
+  {
     "path": "stages/stage_1/mitunet_finetune_a6_mit_b4_tversky_8864_28E.pth",
     "bytes": 257383307,
     "sha256": "9c56c86723b0b5099ea63c82b5cac2f9c98c1816536003a78e422b7fcfadfbaf"
